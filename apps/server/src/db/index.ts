@@ -5,34 +5,28 @@ import { lookup as dnsLookup, setDefaultResultOrder } from 'node:dns';
 import { promisify } from 'node:util';
 import type { Database } from './types.js';
 
-// Força IPv4 primeiro em todo o processo antes de qualquer conexão
 setDefaultResultOrder('ipv4first');
 
 const lookup = promisify(dnsLookup);
 
-/**
- * Resolve o hostname para IPv4, evitando ENETUNREACH em redes sem IPv6.
- * Substitui o hostname pela URL com o endereço IP resolvido.
- */
-async function resolveDatabaseUrl(url: string): Promise<string> {
+async function resolveDatabaseHost(url: string): Promise<{ hostaddr: string; port: number }> {
+  const parsed = new URL(url);
   try {
-    const parsed = new URL(url);
     const { address } = await lookup(parsed.hostname, { family: 4 });
     if (address) {
-      parsed.hostname = address;
-      return parsed.toString();
+      return { hostaddr: address, port: parsed.port ? Number(parsed.port) : 5432 };
     }
   } catch {
-    /* se falhar o lookup, usa a URL original */
+    /* se falhar o lookup, usa o hostname original */
   }
-  return url;
+  return { hostaddr: parsed.hostname, port: parsed.port ? Number(parsed.port) : 5432 };
 }
 
 export async function createDatabase(): Promise<Database> {
   if (!config.databaseUrl) return new MemoryDatabase();
 
-  const resolvedUrl = await resolveDatabaseUrl(config.databaseUrl);
-  const database = new PostgresDatabase(resolvedUrl);
+  const { hostaddr, port } = await resolveDatabaseHost(config.databaseUrl);
+  const database = new PostgresDatabase({ hostaddr, port });
   try {
     await database.migrate();
   } catch (error) {
