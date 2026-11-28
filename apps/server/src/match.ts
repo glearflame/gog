@@ -82,11 +82,34 @@ export class Match {
     this.seed = seed;
     this.random = mulberry32(seed);
     const size = teamSize(room.mode);
-    [...room.members.values()].forEach((user, index) => {
-      const angle = (index / room.members.size) * Math.PI * 2 + this.random() * 0.35;
+
+    // Balanceamento de equipes baseado em RP (ranking points)
+    // Ordena jogadores por RP decrescente e distribui alternadamente entre equipes
+    const members = [...room.members.values()];
+    const sortedByRp = [...members].sort((a, b) => b.stats.rp - a.stats.rp);
+    const numTeams = Math.max(1, Math.ceil(members.length / size));
+    const teamTotals: number[] = new Array(numTeams).fill(0);
+    const teamAssignments = new Map<string, number>();
+
+    // Distribui cada jogador para a equipe com menor total de RP (snake draft)
+    for (const user of sortedByRp) {
+      let bestTeam = 0;
+      let bestTotal = teamTotals[0]!;
+      for (let t = 1; t < numTeams; t++) {
+        if (teamTotals[t]! < bestTotal) {
+          bestTotal = teamTotals[t]!;
+          bestTeam = t;
+        }
+      }
+      teamAssignments.set(user.id, bestTeam);
+      teamTotals[bestTeam] = bestTotal + user.stats.rp;
+    }
+
+    members.forEach((user, index) => {
+      const angle = (index / members.length) * Math.PI * 2 + this.random() * 0.35;
       const radius = 58 + this.random() * 8;
       this.players.set(user.id, {
-        id: user.id, name: user.name, skin: user.skin, team: Math.floor(index / size),
+        id: user.id, name: user.name, skin: user.skin, team: teamAssignments.get(user.id) ?? Math.floor(index / size),
         position: { x: Math.cos(angle) * radius, y: 38 + this.random() * 8, z: Math.sin(angle) * radius },
         velocityY: 0, yaw: -angle - Math.PI / 2, pitch: -0.15, hp: MAX_HP, alive: true, connected: true,
         disconnectedAt: null, phase: 'drop', gun: null, activeWeapon: 'fists', ammo: 0, reserve: 0,
