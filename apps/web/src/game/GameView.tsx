@@ -41,8 +41,8 @@ export default function GameView({ client, match, userId }: Props) {
     <div ref={container} className="game-canvas" />
     <div className="game-top"><span className="game-brand">GoG <small>BR</small></span><span>{hud.alive} VIVOS</span><span>ZONA {Math.ceil(hud.zone)} m · {hud.zoneText}</span><span>{hud.kills} ELIM.</span></div>
     <div className="crosshair" aria-hidden="true">+</div>
-    <div className="game-status">{!hud.connected && 'CONEEXÃO PERDIDA · RECONECTANDO'}{hud.phase === 'drop' && hud.connected && 'QUEDA LIVRE · Mova-se para escolher o pouso'}</div>
-    <div className="game-bottom"><div className="hp-block"><span>HP <b>{hud.hp}</b></span><progress max={100} value={hud.hp} /></div><div className="weapon-block"><b>{hud.weapon}</b><span>{hud.ammo} / {hud.reserve}</span><small>Q kit ×{hud.kits} · B parede ×{hud.walls}</small></div></div>
+    <div className="game-status">{!hud.connected && 'CONEEXÃO PERDIDA · RECONECTANDO'}{Boolean(hud.spectator) && hud.connected && 'ESPECTADOR · Você foi eliminado. Assistindo à partida.'}{hud.phase === 'drop' && hud.connected && !hud.spectator && 'QUEDA LIVRE · Mova-se para escolher o pouso'}</div>
+    <div className="game-bottom">{Boolean(hud.spectator) ? <div className="hp-block"><button className="button secondary" onClick={() => game.current?.cycleSpectator()}>Trocar espectado</button></div> : <div className="hp-block"><span>HP <b>{hud.hp}</b></span><progress max={100} value={hud.hp} /></div>}<div className="weapon-block"><b>{hud.weapon}</b><span>{hud.ammo} / {hud.reserve}</span><small>Q kit ×{hud.kits} · B parede ×{hud.walls}</small></div></div>
     <div className="desktop-help">WASD mover · Mouse mirar · Clique atirar · Espaço pular · R recarregar · Q kit · B parede · 1/2 armas · V câmera</div>
     <div className="touch-controls">
       <div className="touch-pad" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); joystick.current = { id: event.pointerId, x: 0, y: 0 }; moveStick(event); }} onPointerMove={moveStick} onPointerUp={stopStick} onPointerCancel={stopStick}><i style={{ transform: `translate(${pad.x * 30}px,${pad.y * 30}px)` }} /></div>

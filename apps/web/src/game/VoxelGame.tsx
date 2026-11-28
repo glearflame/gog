@@ -17,6 +17,8 @@ export interface HudState {
   kills: number;
   phase: 'drop' | 'ground';
   connected: boolean;
+  spectator?: boolean;
+  spectatorName?: string;
 }
 
 const MAP_LIMIT = 79;
@@ -147,9 +149,17 @@ export class VoxelGame {
     this.animate();
   }
 
+  private spectatingId: string | null = null;
+
   private hud(): HudState {
     const snap = this.mySnapshot;
-    return {
+    const alivePlayers = [...this.remotePlayers.values()].filter((r) => r.target);
+    const spectating = Boolean(snap && !snap.alive);
+    if (spectating && !this.spectatingId && alivePlayers.length > 0) {
+      this.spectatingId = alivePlayers[0] ? this.getRemoteIdByMesh(alivePlayers[0]!.mesh) : null;
+    }
+    const spectatee = spectating && this.spectatingId ? this.remotePlayers.get(this.spectatingId) : null;
+    const base: HudState = {
       hp: snap ? snap.hp : 100,
       ammo: snap ? snap.ammo : 0,
       reserve: snap ? snap.reserve : 0,
@@ -162,7 +172,17 @@ export class VoxelGame {
       kills: snap ? snap.kills : 0,
       phase: snap ? snap.phase : 'drop',
       connected: true,
+      spectator: spectating,
     };
+    if (spectatee?.target) base.spectatorName = 'espectando';
+    return base;
+  }
+
+  private getRemoteIdByMesh(mesh: THREE.Group): string | null {
+    for (const [id, entry] of this.remotePlayers) {
+      if (entry.mesh === mesh) return id;
+    }
+    return null;
   }
 
   private onMessage(message: any): void {
@@ -282,6 +302,20 @@ export class VoxelGame {
 
   private syncLocalMesh(player: PlayerSnapshot): void {
     if (!this.localMesh) return;
+
+    // Modo espectador: jogador morto, câmera segue outro jogador vivo
+    if (!Boolean(player.alive) && this.spectatingId) {
+      const spectatee = this.remotePlayers.get(this.spectatingId);
+      if (spectatee && spectatee.target) {
+        this.camera.position.set(spectatee.target.x, spectatee.target.y + CAMERA_HEIGHT, spectatee.target.z);
+        this.camera.rotation.set(spectatee.target.pitch, spectatee.target.yaw, 0, 'YXZ');
+        this.controls.object.position.copy(this.camera.position);
+        this.controls.object.rotation.copy(this.camera.rotation);
+        if (this.localWeapon) this.localWeapon.visible = false;
+        return;
+      }
+    }
+
     this.localMesh.position.set(player.x, player.y, player.z);
     this.localMesh.rotation.y = player.yaw;
     this.camera.position.set(player.x, player.y + CAMERA_HEIGHT, player.z);
@@ -431,7 +465,10 @@ export class VoxelGame {
       if (gun) this.client.send('match.select', { weapon: gun });
     }
     if (event.code === 'Space') this.jump();
-    if (event.code === 'KeyV') this.cycleCamera();
+    if (event.code === 'KeyV') {
+      if (this.mySnapshot && !this.mySnapshot.alive) this.cycleSpectator();
+      else this.cycleCamera();
+    }
   };
 
   private onKeyUp = (event: KeyboardEvent) => { this.keys.delete(event.code); };
@@ -450,6 +487,23 @@ export class VoxelGame {
   build(): void { this.client.send('match.build', {}); }
   fire(): void { this.client.send('match.fire', { yaw: this.camera.rotation.y, pitch: this.camera.rotation.x }); }
   cycleWeapon(): void { this.client.send('match.select', { weapon: 'fists' }); }
+
+  cycleSpectator(): void {
+    const alive = [...this.remotePlayers.values()].filter((r) => r.target);
+    if (alive.length === 0) return;
+    const ids = alive.map((r) => this.getRemoteIdByMesh(r.mesh)).filter((id): id is string => id !== null);
+    if (ids.length === 0) return;
+    const currentIndex = this.spectatingId ? ids.indexOf(this.spectatingId) : -1;
+    const nextIndex = (currentIndex + 1) % ids.length;
+    this.spectatingId = ids[nextIndex]!;
+    const spectatee = this.remotePlayers.get(this.spectatingId);
+    if (spectatee && spectatee.target) {
+      this.camera.position.set(spectatee.target.x, spectatee.target.y + CAMERA_HEIGHT, spectatee.target.z);
+      this.camera.rotation.set(spectatee.target.pitch, spectatee.target.yaw, 0, 'YXZ');
+      this.controls.object.position.copy(this.camera.position);
+      this.controls.object.rotation.copy(this.camera.rotation);
+    }
+  }
 
   dispose(): void {
     this.matchStarted = false;

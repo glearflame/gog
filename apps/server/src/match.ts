@@ -486,6 +486,7 @@ export class Match {
       yaw: player.yaw, pitch: player.pitch, hp: Math.ceil(player.hp), alive: player.alive, connected: player.connected,
       phase: player.phase, activeWeapon: player.activeWeapon, gun: player.gun, ammo: player.ammo, reserve: player.reserve,
       kits: player.kits, walls: player.walls, crouched: player.crouched, kills: player.kills, inputSeq: player.inputSeq,
+      spectator: !player.alive,
     }));
   }
 }

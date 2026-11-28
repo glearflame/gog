@@ -86,6 +86,7 @@ export interface PlayerSnapshot {
   crouched: boolean;
   kills: number;
   inputSeq: number;
+  spectator?: boolean;
 }
 
 export interface ZoneSnapshot {
