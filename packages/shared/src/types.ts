@@ -187,6 +187,20 @@ export interface HistoryEntry {
   rpDelta: number;
 }
 
+export interface Challenge {
+  id: string;
+  name: string;
+  description: string;
+  type: 'kills' | 'wins' | 'damage' | 'matches' | 'placement';
+  target: number;
+  progress: number;
+  rewardRp: number;
+  rewardXp: number;
+  period: 'daily' | 'weekly';
+  completed: boolean;
+  expiresAt: number;
+}
+
 export interface LeaderboardEntry {
   publicId: string;
   name: string;

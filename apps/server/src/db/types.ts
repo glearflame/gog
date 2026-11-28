@@ -18,6 +18,21 @@ export interface SessionRecord {
   expiresAt: number;
 }
 
+export interface ChallengeRecord {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  type: 'kills' | 'wins' | 'damage' | 'matches' | 'placement';
+  target: number;
+  progress: number;
+  rewardRp: number;
+  rewardXp: number;
+  period: 'daily' | 'weekly';
+  completed: boolean;
+  expiresAt: number;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -31,6 +46,8 @@ export interface Database {
   recordMatch(result: MatchResult): Promise<void>;
   getHistory(userId: string, limit?: number): Promise<HistoryEntry[]>;
   getLeaderboard(limit?: number): Promise<LeaderboardEntry[]>;
+  getChallenges(userId: string): Promise<ChallengeRecord[]>;
+  updateChallengeProgress(userId: string, challengeId: string, progress: number, completed: boolean): Promise<void>;
   close(): Promise<void>;
 }
 

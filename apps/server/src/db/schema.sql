@@ -53,9 +53,29 @@ CREATE TABLE IF NOT EXISTS match_players (
 );
 CREATE INDEX IF NOT EXISTS match_players_user_idx ON match_players(user_id, match_id);
 
+CREATE TABLE IF NOT EXISTS challenges (
+  id varchar(255) PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name varchar(100) NOT NULL,
+  description text NOT NULL,
+  type varchar(20) NOT NULL,
+  target integer NOT NULL,
+  progress integer NOT NULL DEFAULT 0,
+  reward_rp integer NOT NULL,
+  reward_xp integer NOT NULL,
+  period varchar(10) NOT NULL,
+  completed boolean NOT NULL DEFAULT false,
+  expires_at bigint NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS challenges_user_idx ON challenges(user_id, period, completed);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;
+ALTER TABLE challenges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

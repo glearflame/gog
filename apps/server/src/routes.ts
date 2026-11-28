@@ -124,4 +124,9 @@ export async function registerRoutes(
     const user = await requireUser(request, reply);
     if (user) return { leaderboard: await db.getLeaderboard() };
   });
+
+  app.get('/api/challenges', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (user) return { challenges: await db.getChallenges(user.id) };
+  });
 }

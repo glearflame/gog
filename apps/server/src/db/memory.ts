@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type Database, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type ChallengeRecord, type Database, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -125,6 +125,39 @@ export class MemoryDatabase implements Database {
         publicId: user.publicId, name: user.name, avatarUrl: user.avatarUrl,
         rp: user.stats.rp, wins: user.stats.wins, kills: user.stats.kills, matches: user.stats.matches,
       }));
+  }
+
+  private challenges = new Map<string, ChallengeRecord[]>();
+
+  async getChallenges(userId: string): Promise<ChallengeRecord[]> {
+    const existing = this.challenges.get(userId);
+    if (existing) return existing;
+
+    // Gera desafios diários/semanais para o usuário
+    const now = Date.now();
+    const dailyExpiry = now + 24 * 60 * 60 * 1000;
+    const weeklyExpiry = now + 7 * 24 * 60 * 60 * 1000;
+
+    const generated: ChallengeRecord[] = [
+      { id: `${userId}-daily-kills`, userId, name: 'Caçador', description: 'Elimine 5 jogadores hoje', type: 'kills', target: 5, progress: 0, rewardRp: 25, rewardXp: 100, period: 'daily', completed: false, expiresAt: dailyExpiry },
+      { id: `${userId}-daily-wins`, userId, name: 'Vencedor', description: 'Vença 1 partida hoje', type: 'wins', target: 1, progress: 0, rewardRp: 40, rewardXp: 150, period: 'daily', completed: false, expiresAt: dailyExpiry },
+      { id: `${userId}-daily-damage`, userId, name: 'Dano bruto', description: 'Cause 500 de dano hoje', type: 'damage', target: 500, progress: 0, rewardRp: 30, rewardXp: 120, period: 'daily', completed: false, expiresAt: dailyExpiry },
+      { id: `${userId}-weekly-kills`, userId, name: 'Caçador semanal', description: 'Elimine 25 jogadores esta semana', type: 'kills', target: 25, progress: 0, rewardRp: 100, rewardXp: 400, period: 'weekly', completed: false, expiresAt: weeklyExpiry },
+      { id: `${userId}-weekly-wins`, userId, name: 'Campeão semanal', description: 'Vença 5 partidas esta semana', type: 'wins', target: 5, progress: 0, rewardRp: 200, rewardXp: 600, period: 'weekly', completed: false, expiresAt: weeklyExpiry },
+      { id: `${userId}-weekly-matches`, userId, name: 'Dedicado', description: 'Jogue 10 partidas esta semana', type: 'matches', target: 10, progress: 0, rewardRp: 80, rewardXp: 300, period: 'weekly', completed: false, expiresAt: weeklyExpiry },
+    ];
+
+    this.challenges.set(userId, generated);
+    return generated;
+  }
+
+  async updateChallengeProgress(userId: string, challengeId: string, progress: number, completed: boolean): Promise<void> {
+    const challenges = this.challenges.get(userId);
+    if (!challenges) return;
+    const challenge = challenges.find((c) => c.id === challengeId);
+    if (!challenge) return;
+    challenge.progress = progress;
+    challenge.completed = completed;
   }
 
   async close(): Promise<void> {}

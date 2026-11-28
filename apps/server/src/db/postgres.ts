@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { Database, UserIdentity, UserRecord } from './types.js';
+import type { ChallengeRecord, Database, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -158,6 +158,26 @@ export class PostgresDatabase implements Database {
       publicId: String(row.public_id), name: String(row.name), avatarUrl: String(row.avatar_url),
       rp: Number(row.rp), wins: Number(row.wins), kills: Number(row.kills), matches: Number(row.matches),
     }));
+  }
+
+  async getChallenges(userId: string): Promise<ChallengeRecord[]> {
+    const result = await this.pool.query(
+      'SELECT * FROM challenges WHERE user_id=$1 ORDER BY period, completed',
+      [userId],
+    );
+    return result.rows.map((row) => ({
+      id: String(row.id), userId: String(row.user_id), name: String(row.name), description: String(row.description),
+      type: String(row.type) as ChallengeRecord['type'], target: Number(row.target), progress: Number(row.progress),
+      rewardRp: Number(row.reward_rp), rewardXp: Number(row.reward_xp), period: String(row.period) as ChallengeRecord['period'],
+      completed: Boolean(row.completed), expiresAt: Number(row.expires_at),
+    }));
+  }
+
+  async updateChallengeProgress(userId: string, challengeId: string, progress: number, completed: boolean): Promise<void> {
+    await this.pool.query(
+      'UPDATE challenges SET progress=$3, completed=$4 WHERE id=$1 AND user_id=$2',
+      [challengeId, userId, progress, completed],
+    );
   }
 
   async close(): Promise<void> { await this.pool.end(); }
