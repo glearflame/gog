@@ -87,6 +87,7 @@ export interface PlayerSnapshot {
   kills: number;
   inputSeq: number;
   spectator?: boolean;
+  downed?: boolean;
 }
 
 export interface ZoneSnapshot {

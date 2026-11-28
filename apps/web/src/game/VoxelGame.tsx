@@ -19,6 +19,7 @@ export interface HudState {
   connected: boolean;
   spectator?: boolean;
   spectatorName?: string;
+  downed?: boolean;
 }
 
 const MAP_LIMIT = 79;
@@ -44,7 +45,7 @@ const SKIN_COLORS: Record<SkinId, number> = {
 interface RemotePlayer {
   mesh: THREE.Group;
   nameMesh: THREE.Sprite;
-  target: { x: number; y: number; z: number; yaw: number; pitch: number };
+  target: { x: number; y: number; z: number; yaw: number; pitch: number; team?: number; downed?: boolean };
   receivedAt: number;
 }
 
@@ -173,6 +174,7 @@ export class VoxelGame {
       phase: snap ? snap.phase : 'drop',
       connected: true,
       spectator: spectating,
+      downed: snap ? Boolean(snap.downed) : false,
     };
     if (spectatee?.target) base.spectatorName = 'espectando';
     return base;
@@ -469,7 +471,27 @@ export class VoxelGame {
       if (this.mySnapshot && !this.mySnapshot.alive) this.cycleSpectator();
       else this.cycleCamera();
     }
+    if (event.code === 'KeyE') this.revive();
   };
+
+  revive(): void {
+    // Encontra o aliado downed mais próximo
+    const mySnap = this.mySnapshot;
+    if (!mySnap || !mySnap.alive || mySnap.downed) return;
+    let closestId: string | null = null;
+    let closestDist = Infinity;
+    for (const [id, entry] of this.remotePlayers) {
+      if (!entry.target || !entry.target.downed || entry.target.team !== mySnap.team) continue;
+      const dist = Math.hypot(mySnap.x - entry.target.x, mySnap.z - entry.target.z);
+      if (dist < closestDist && dist <= 3) {
+        closestDist = dist;
+        closestId = id;
+      }
+    }
+    if (closestId) {
+      this.client.send('match.revive', { targetId: closestId });
+    }
+  }
 
   private onKeyUp = (event: KeyboardEvent) => { this.keys.delete(event.code); };
 

@@ -51,6 +51,8 @@ interface MatchPlayer {
   healFinish: number;
   latencyMs: number;
   history: HistoryPoint[];
+  downed: boolean;
+  downedUntil: number;
 }
 
 interface Build extends BuildSnapshot { y: 0 }
@@ -116,6 +118,7 @@ export class Match {
         kits: 0, walls: 8, crouched: false, kills: 0, damage: 0,
         input: { moveX: 0, moveZ: 0, yaw: -angle - Math.PI / 2, pitch: -0.15, sprint: false, crouch: false, jump: false, sequence: 0 },
         inputSeq: 0, nextFire: 0, reloadFinish: 0, healFinish: 0, latencyMs: 0, history: [],
+        downed: false, downedUntil: 0,
       });
     });
     this.createLoot();
@@ -247,6 +250,26 @@ export class Match {
     this.callbacks.notice(userId, 'Usando kit médico…');
   }
 
+  revive(userId: string, raw: Record<string, unknown>): void {
+    const player = this.players.get(userId);
+    if (!player?.alive || player.downed || this.ended) return;
+    const targetId = String(raw.targetId ?? '');
+    const target = this.players.get(targetId);
+    if (!target || !target.alive || !target.downed || target.team !== player.team) return;
+    // Verifica proximidade (máximo 3 unidades)
+    const dist = Math.hypot(player.position.x - target.position.x, player.position.z - target.position.z);
+    if (dist > 3) {
+      this.callbacks.notice(userId, 'Aproxime-se do aliado caído para reviver.');
+      return;
+    }
+    // Revive o aliado
+    target.downed = false;
+    target.hp = 30;
+    target.downedUntil = 0;
+    this.callbacks.notice(target.id, 'Você foi revivido!');
+    this.callbacks.notice(userId, `Você reviveu ${target.name}!`);
+  }
+
   select(userId: string, raw: Record<string, unknown>): void {
     const player = this.players.get(userId);
     if (!player?.alive || this.ended) return;
@@ -295,6 +318,11 @@ export class Match {
         continue;
       }
       this.finishTimers(player);
+      if (player.downed && this.elapsed >= player.downedUntil) {
+        // Tempo de downed expirou: elimina definitivamente
+        this.eliminate(player, null);
+        continue;
+      }
       this.movePlayer(player, dt, solids);
       this.collectLoot(player);
       if (Math.hypot(player.position.x, player.position.z) > zone.radius) {
@@ -438,12 +466,22 @@ export class Match {
   }
 
   private applyDamage(shooter: MatchPlayer, target: MatchPlayer, amount: number): boolean {
-    if (!target.alive || target.team === shooter.team) return false;
+    if (!target.alive || target.downed || target.team === shooter.team) return false;
     target.healFinish = 0;
     const actual = Math.min(target.hp, amount);
     target.hp = Math.max(0, target.hp - amount);
     shooter.damage += actual;
     if (target.hp <= 0) {
+      // Se tiver aliados vivos, entra em estado "downed" em vez de eliminado
+      const hasLivingAllies = [...this.players.values()].some((p) => p.alive && p.id !== target.id && p.team === target.team);
+      if (hasLivingAllies) {
+        target.downed = true;
+        target.hp = 0;
+        target.downedUntil = this.elapsed + 30; // 30 segundos para ser revivido
+        target.input.moveX = target.input.moveZ = 0;
+        this.callbacks.notice(target.id, 'Você está caído! Um aliado pode reviver você.');
+        return true;
+      }
       shooter.kills++;
       this.eliminate(target, shooter.id);
       return true;
@@ -455,6 +493,7 @@ export class Match {
     if (!player.alive) return;
     player.alive = false;
     player.hp = 0;
+    player.downed = false;
     player.input.moveX = player.input.moveZ = 0;
     const teamAlive = [...this.players.values()].some((other) => other.alive && other.team === player.team);
     if (!teamAlive && !this.teamPlacements.has(player.team)) {
@@ -510,6 +549,7 @@ export class Match {
       phase: player.phase, activeWeapon: player.activeWeapon, gun: player.gun, ammo: player.ammo, reserve: player.reserve,
       kits: player.kits, walls: player.walls, crouched: player.crouched, kills: player.kills, inputSeq: player.inputSeq,
       spectator: !player.alive,
+      downed: player.downed,
     }));
   }
 }

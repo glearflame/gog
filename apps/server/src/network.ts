@@ -202,6 +202,7 @@ export class NetworkHub implements RoomListener {
         case 'match.heal': this.matchByUser.get(client.user.id)?.heal(client.user.id); break;
         case 'match.build': this.matchByUser.get(client.user.id)?.build(client.user.id); break;
         case 'match.select': this.matchByUser.get(client.user.id)?.select(client.user.id, payload); break;
+        case 'match.revive': this.matchByUser.get(client.user.id)?.revive(client.user.id, payload); break;
         case 'match.chat': {
           const match = this.matchByUser.get(client.user.id);
           if (!match) break;
