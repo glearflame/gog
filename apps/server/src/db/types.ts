@@ -1,15 +1,15 @@
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId, UserStats } from '@gog/shared';
 
 export interface UserRecord extends PublicUser {
-  googleSub: string | null;
   email: string | null;
+  passwordHash: string | null;
 }
 
 export interface UserIdentity {
-  googleSub: string | null;
-  email: string | null;
+  email: string;
   name: string;
   avatarUrl: string;
+  passwordHash?: string;
 }
 
 export interface SessionRecord {
@@ -21,6 +21,8 @@ export interface SessionRecord {
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
+  createUser(email: string, passwordHash: string, name: string, id: string, publicId: string): Promise<UserRecord>;
+  authenticateUser(email: string, password: string): Promise<UserRecord | null>;
   getUserById(id: string): Promise<UserRecord | null>;
   updateProfile(userId: string, values: { name?: string; skin?: SkinId }): Promise<UserRecord | null>;
   createSession(id: string, tokenHash: string, userId: string, expiresAt: number): Promise<void>;

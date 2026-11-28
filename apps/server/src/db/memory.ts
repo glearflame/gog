@@ -1,27 +1,57 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
 import { emptyStats, type Database, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
+
+const hashPassword = (password: string): string => {
+  return createHash('sha256').update(password).digest('hex');
+};
 
 export class MemoryDatabase implements Database {
   readonly persistent = false;
   private users = new Map<string, UserRecord>();
+  private byEmail = new Map<string, string>();
   private sessions = new Map<string, SessionRecord & { tokenHash: string }>();
   private matches = new Map<string, MatchResult>();
 
   async findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord> {
-    if (identity.googleSub) {
-      const existing = [...this.users.values()].find((user) => user.googleSub === identity.googleSub);
-      if (existing) {
-        existing.name = identity.name;
-        existing.avatarUrl = identity.avatarUrl;
-        existing.email = identity.email;
-        return { ...existing, stats: { ...existing.stats } };
-      }
+    const existing = this.byEmail.get(identity.email);
+    if (existing) {
+      const user = this.users.get(existing)!;
+      user.name = identity.name;
+      user.avatarUrl = identity.avatarUrl;
+      return { ...user, stats: { ...user.stats } };
     }
     const user: UserRecord = {
-      id, publicId, googleSub: identity.googleSub, email: identity.email,
-      name: identity.name, avatarUrl: identity.avatarUrl, skin: 'scout', role: 'player', stats: emptyStats(),
+      id, publicId, email: identity.email,
+      name: identity.name, avatarUrl: identity.avatarUrl,
+      passwordHash: identity.passwordHash ?? null,
+      skin: 'scout', role: 'player', stats: emptyStats(),
     };
     this.users.set(id, user);
+    this.byEmail.set(identity.email, id);
+    return { ...user, stats: { ...user.stats } };
+  }
+
+  async createUser(email: string, passwordHash: string, name: string, id: string, publicId: string): Promise<UserRecord> {
+    if (this.byEmail.has(email)) throw new Error('E-mail já cadastrado.');
+    const user: UserRecord = {
+      id, publicId, email,
+      name, avatarUrl: '',
+      passwordHash,
+      skin: 'scout', role: 'player', stats: emptyStats(),
+    };
+    this.users.set(id, user);
+    this.byEmail.set(email, id);
+    return { ...user, stats: { ...user.stats } };
+  }
+
+  async authenticateUser(email: string, password: string): Promise<UserRecord | null> {
+    const id = this.byEmail.get(email);
+    if (!id) return null;
+    const user = this.users.get(id)!;
+    if (!user.passwordHash) return null;
+    const provided = hashPassword(password);
+    if (!timingSafeEqual(Buffer.from(user.passwordHash), Buffer.from(provided))) return null;
     return { ...user, stats: { ...user.stats } };
   }
 

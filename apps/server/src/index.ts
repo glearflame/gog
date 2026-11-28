@@ -40,7 +40,6 @@ process.on('SIGTERM', shutdown);
 try {
   await app.listen({ host: config.host, port: config.port });
   if (!db.persistent) app.log.warn('Banco em memória: contas e resultados serão perdidos ao reiniciar. Configure DATABASE_URL para persistir.');
-  if (!config.googleClientId) app.log.warn('GOOGLE_CLIENT_ID não configurado. Somente o acesso de teste local está disponível.');
 } catch (error) {
   app.log.error(error);
   await db.close();

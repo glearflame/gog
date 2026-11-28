@@ -3,20 +3,15 @@ import path from 'node:path';
 
 const rootDir = process.cwd();
 
-for (const candidate of [path.resolve(rootDir, '.env'), path.resolve(rootDir, '.env.example')]) {
-  if (existsSync(candidate)) {
-    try { process.loadEnvFile(candidate); } catch { /* ambiente já configurado */ }
-    break;
-  }
+if (existsSync(path.resolve(rootDir, '.env'))) {
+  try { process.loadEnvFile(path.resolve(rootDir, '.env')); } catch { /* ambiente já configurado */ }
 }
 
 const production = process.env.NODE_ENV === 'production';
 const databaseUrl = process.env.SUPABASE_DB_URL?.trim() || process.env.DATABASE_URL?.trim() || '';
-const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || '';
 const sessionSecret = process.env.SESSION_SECRET || 'desenvolvimento-local-gog-battle-royale';
 
 if (production && !databaseUrl) throw new Error('DATABASE_URL é obrigatória em produção.');
-if (production && !googleClientId) throw new Error('GOOGLE_CLIENT_ID é obrigatória em produção.');
 if (production && sessionSecret.length < 32) throw new Error('SESSION_SECRET deve ter ao menos 32 caracteres.');
 
 export const config = {
@@ -24,7 +19,6 @@ export const config = {
   host: process.env.HOST || '0.0.0.0',
   port: Number(process.env.PORT) || 3001,
   publicUrl: process.env.PUBLIC_URL || 'http://localhost:5173',
-  googleClientId,
   sessionSecret,
   databaseUrl,
   allowDevAuth: !production && process.env.ALLOW_DEV_AUTH !== 'false',

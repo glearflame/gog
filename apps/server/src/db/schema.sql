@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS users (
   id uuid PRIMARY KEY,
   public_id varchar(16) UNIQUE NOT NULL,
-  google_sub text UNIQUE,
-  email text,
+  email varchar(255) UNIQUE NOT NULL,
+  password_hash varchar(255),
   name varchar(24) NOT NULL,
   avatar_url text NOT NULL DEFAULT '',
   skin varchar(20) NOT NULL DEFAULT 'scout',

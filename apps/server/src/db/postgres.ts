@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
 import type { Database, UserIdentity, UserRecord } from './types.js';
@@ -6,9 +7,14 @@ import type { Database, UserIdentity, UserRecord } from './types.js';
 const { Pool } = pg;
 type Row = Record<string, unknown>;
 
+const hashPassword = (password: string): string => {
+  return createHash('sha256').update(password).digest('hex');
+};
+
 const publicUser = (row: Row): UserRecord => ({
-  id: String(row.id), publicId: String(row.public_id), googleSub: row.google_sub ? String(row.google_sub) : null,
-  email: row.email ? String(row.email) : null, name: String(row.name), avatarUrl: String(row.avatar_url),
+  id: String(row.id), publicId: String(row.public_id), email: row.email ? String(row.email) : null,
+  name: String(row.name), avatarUrl: String(row.avatar_url),
+  passwordHash: row.password_hash ? String(row.password_hash) : null,
   skin: String(row.skin) as SkinId, role: row.role === 'admin' ? 'admin' : 'player',
   stats: { matches: Number(row.matches), wins: Number(row.wins), kills: Number(row.kills), damage: Number(row.damage), rp: Number(row.rp) },
 });
@@ -35,13 +41,36 @@ export class PostgresDatabase implements Database {
 
   async findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord> {
     const result = await this.pool.query(
-      `INSERT INTO users (id, public_id, google_sub, email, name, avatar_url)
-       VALUES ($1,$2,$3,$4,$5,$6)
-       ON CONFLICT (google_sub) DO UPDATE SET email=EXCLUDED.email, name=EXCLUDED.name, avatar_url=EXCLUDED.avatar_url, updated_at=now()
+      `INSERT INTO users (id, public_id, email, name, avatar_url)
+       VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (email) DO UPDATE SET name=EXCLUDED.name, avatar_url=EXCLUDED.avatar_url, updated_at=now()
        RETURNING *`,
-      [id, publicId, identity.googleSub, identity.email, identity.name, identity.avatarUrl],
+      [id, publicId, identity.email, identity.name, identity.avatarUrl],
     );
     return publicUser(result.rows[0] as Row);
+  }
+
+  async createUser(email: string, passwordHash: string, name: string, id: string, publicId: string): Promise<UserRecord> {
+    const result = await this.pool.query(
+      `INSERT INTO users (id, public_id, email, name, avatar_url, password_hash)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING *`,
+      [id, publicId, email, name, '', passwordHash],
+    );
+    return publicUser(result.rows[0] as Row);
+  }
+
+  async authenticateUser(email: string, password: string): Promise<UserRecord | null> {
+    const result = await this.pool.query(
+      'SELECT * FROM users WHERE email=$1',
+      [email],
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0] as Row;
+    const storedHash = row.password_hash ? String(row.password_hash) : '';
+    const provided = hashPassword(password);
+    if (!timingSafeEqual(Buffer.from(storedHash), Buffer.from(provided))) return null;
+    return publicUser(row);
   }
 
   async getUserById(id: string): Promise<UserRecord | null> {

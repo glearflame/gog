@@ -1,5 +1,4 @@
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { OAuth2Client } from 'google-auth-library';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import type { PublicUser } from '@gog/shared';
 import { config } from './config.js';
 import type { Database, UserRecord } from './db/types.js';
@@ -17,32 +16,24 @@ export const toPublicUser = (user: UserRecord): PublicUser => ({
 });
 
 export class AuthService {
-  private google = new OAuth2Client(config.googleClientId || undefined);
-
   constructor(private db: Database) {}
 
   hashToken(token: string): string {
     return createHmac('sha256', config.sessionSecret).update(token).digest('hex');
   }
 
-  async googleLogin(credential: string): Promise<UserRecord> {
-    if (!config.googleClientId) throw new Error('Login Google ainda não foi configurado.');
-    const ticket = await this.google.verifyIdToken({ idToken: credential, audience: config.googleClientId });
-    const payload = ticket.getPayload();
-    if (!payload?.sub || payload.email_verified === false) throw new Error('Não foi possível validar sua conta Google.');
-    return this.db.findOrCreateUser({
-      googleSub: payload.sub,
-      email: payload.email || null,
-      name: cleanName(payload.name, payload.email?.split('@')[0] || 'Jogador'),
-      avatarUrl: typeof payload.picture === 'string' && /^https:\/\//.test(payload.picture) ? payload.picture.slice(0, 2048) : '',
-    }, randomUUID(), `GOG-${randomBytes(4).toString('hex').toUpperCase()}`);
+  async register(email: string, password: string, name: string): Promise<UserRecord> {
+    const clean = cleanName(name, 'Jogador');
+    const publicId = `GOG-${randomBytes(4).toString('hex').toUpperCase()}`;
+    const id = randomUUID();
+    const passwordHash = createHash('sha256').update(password).digest('hex');
+    return this.db.createUser(email, passwordHash, clean, id, publicId);
   }
 
-  async devLogin(name: unknown): Promise<UserRecord> {
-    if (!config.allowDevAuth) throw new Error('Acesso de teste desativado.');
-    return this.db.findOrCreateUser({
-      googleSub: null, email: null, name: cleanName(name, `Jogador ${randomBytes(2).toString('hex').toUpperCase()}`), avatarUrl: '',
-    }, randomUUID(), `GOG-${randomBytes(4).toString('hex').toUpperCase()}`);
+  async login(email: string, password: string): Promise<UserRecord> {
+    const user = await this.db.authenticateUser(email, password);
+    if (!user) throw new Error('E-mail ou senha inválidos.');
+    return user;
   }
 
   async openSession(userId: string): Promise<string> {

@@ -1,15 +1,17 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { SKINS } from '@gog/shared';
 import { AuthService, SESSION_COOKIE, cleanName, toPublicUser } from './auth.js';
 import { config } from './config.js';
 import type { Database, UserRecord } from './db/types.js';
 
-const credentials = z.object({ credential: z.string().min(20).max(8192) });
-const devLogin = z.object({ name: z.string().max(40).optional() });
+const credentials = z.object({
+  email: z.string().email().max(255),
+  password: z.string().min(6).max(128),
+  name: z.string().min(2).max(24).optional(),
+});
 const profileUpdate = z.object({
   name: z.string().min(2).max(24).optional(),
-  skin: z.enum(SKINS).optional(),
+  skin: z.enum(['scout', 'forest', 'ocean', 'ember'] as const).optional(),
 }).refine((value) => value.name !== undefined || value.skin !== undefined);
 
 export async function registerRoutes(
@@ -29,28 +31,30 @@ export async function registerRoutes(
   };
 
   app.get('/api/health', async () => ({ ok: true, database: db.persistent ? 'postgresql' : 'memory', time: Date.now() }));
-  app.get('/api/config', async () => ({ googleClientId: config.googleClientId, devAuth: config.allowDevAuth, production: config.production }));
+  app.get('/api/config', async () => ({ devAuth: config.allowDevAuth, production: config.production }));
 
-  app.post('/api/auth/google', async (request, reply) => {
+  app.post('/api/auth/register', async (request, reply) => {
     const body = credentials.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: 'Credencial Google inválida.' });
+    if (!body.success) return reply.code(400).send({ error: 'Preencha e-mail e senha (mín. 6 caracteres).' });
     try {
-      const user = await auth.googleLogin(body.data.credential);
+      const user = await auth.register(body.data.email, body.data.password, body.data.name ?? 'Jogador');
       cookie(reply, await auth.openSession(user.id));
       return { user: toPublicUser(user) };
     } catch (error) {
-      request.log.warn({ error }, 'Falha no login Google');
-      return reply.code(401).send({ error: error instanceof Error ? error.message : 'Falha no login Google.' });
+      return reply.code(400).send({ error: error instanceof Error ? error.message : 'Não foi possível cadastrar.' });
     }
   });
 
-  app.post('/api/auth/dev', async (request, reply) => {
-    if (!config.allowDevAuth) return reply.code(404).send({ error: 'Não encontrado.' });
-    const body = devLogin.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: 'Nome inválido.' });
-    const user = await auth.devLogin(body.data.name);
-    cookie(reply, await auth.openSession(user.id));
-    return { user: toPublicUser(user) };
+  app.post('/api/auth/login', async (request, reply) => {
+    const body = credentials.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'Preencha e-mail e senha.' });
+    try {
+      const user = await auth.login(body.data.email, body.data.password);
+      cookie(reply, await auth.openSession(user.id));
+      return { user: toPublicUser(user) };
+    } catch (error) {
+      return reply.code(401).send({ error: error instanceof Error ? error.message : 'E-mail ou senha inválidos.' });
+    }
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
