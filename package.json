@@ -13,7 +13,7 @@
     "postinstall": "npm run build",
     "typecheck": "npm run typecheck -w @gog/shared && npm run typecheck -w @gog/server && npm run typecheck -w @gog/web",
     "test": "npm run test -w @gog/server",
-    "start": "node apps/server/dist/index.js"
+    "start": "node --dns-result-order=ipv4first apps/server/dist/index.js"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

@@ -9,24 +9,25 @@ setDefaultResultOrder('ipv4first');
 
 const lookup = promisify(dnsLookup);
 
-async function resolveDatabaseHost(url: string): Promise<{ hostaddr: string; port: number }> {
-  const parsed = new URL(url);
+async function resolveDatabaseUrl(url: string): Promise<string> {
   try {
+    const parsed = new URL(url);
     const { address } = await lookup(parsed.hostname, { family: 4 });
     if (address) {
-      return { hostaddr: address, port: parsed.port ? Number(parsed.port) : 5432 };
+      parsed.hostname = address;
+      return parsed.toString();
     }
   } catch {
-    /* se falhar o lookup, usa o hostname original */
+    /* se falhar o lookup, usa a URL original */
   }
-  return { hostaddr: parsed.hostname, port: parsed.port ? Number(parsed.port) : 5432 };
+  return url;
 }
 
 export async function createDatabase(): Promise<Database> {
   if (!config.databaseUrl) return new MemoryDatabase();
 
-  const { hostaddr, port } = await resolveDatabaseHost(config.databaseUrl);
-  const database = new PostgresDatabase({ hostaddr, port });
+  const resolvedUrl = await resolveDatabaseUrl(config.databaseUrl);
+  const database = new PostgresDatabase(resolvedUrl);
   try {
     await database.migrate();
   } catch (error) {
