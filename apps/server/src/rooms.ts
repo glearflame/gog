@@ -27,7 +27,10 @@ export interface RoomListener {
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from(randomBytes(6), (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join('');
-const cleanRoomName = (name: unknown) => String(name || 'Sala de blocos').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 28) || 'Sala de blocos';
+const cleanRoomName = (name: unknown) => String(name || 'Sala de blocos')
+  .replace(/[\u0000-\u001f<>"'&]/g, '')
+  .trim()
+  .slice(0, 28) || 'Sala de blocos';
 
 export class RoomManager {
   private rooms = new Map<string, Room>();

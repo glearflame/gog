@@ -4,11 +4,34 @@ import { AuthService, SESSION_COOKIE, cleanName, toPublicUser } from './auth.js'
 import { config } from './config.js';
 import type { Database, UserRecord } from './db/types.js';
 
+const strongPassword = z.string()
+  .min(8, 'Senha deve ter pelo menos 8 caracteres')
+  .max(128)
+  .refine((p) => /[A-Za-z]/.test(p), 'Senha deve conter pelo menos uma letra')
+  .refine((p) => /\d/.test(p), 'Senha deve conter pelo menos um número');
+
 const credentials = z.object({
   email: z.string().email().max(255),
-  password: z.string().min(6).max(128),
+  password: strongPassword,
   name: z.string().min(2).max(24).optional(),
 });
+
+const authRateLimit = new Map<string, { count: number; resetAt: number }>();
+const AUTH_RATE_LIMIT = 10; // 10 tentativas por janela
+const AUTH_WINDOW_MS = 60_000; // 1 minuto
+
+function checkAuthRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = authRateLimit.get(key);
+  if (!entry || now > entry.resetAt) {
+    authRateLimit.set(key, { count: 1, resetAt: now + AUTH_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= AUTH_RATE_LIMIT) return false;
+  entry.count++;
+  return true;
+}
+
 const profileUpdate = z.object({
   name: z.string().min(2).max(24).optional(),
   skin: z.enum(['scout', 'forest', 'ocean', 'ember'] as const).optional(),
@@ -34,10 +57,15 @@ export async function registerRoutes(
   app.get('/api/config', async () => ({ devAuth: config.allowDevAuth, production: config.production }));
 
   app.post('/api/auth/register', async (request, reply) => {
+    const ip = request.ip ?? 'unknown';
+    if (!checkAuthRateLimit(`reg:${ip}`)) {
+      return reply.code(429).send({ error: 'Muitas tentativas. Tente novamente em 1 minuto.' });
+    }
     const body = credentials.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: 'Preencha e-mail e senha (mín. 6 caracteres).' });
+    if (!body.success) return reply.code(400).send({ error: 'Preencha e-mail e senha (mín. 8 caracteres, letra e número).' });
     try {
       const user = await auth.register(body.data.email, body.data.password, body.data.name ?? 'Jogador');
+      console.log(`[AUDIT] register userId=${user.id} email=${body.data.email} ip=${ip}`);
       cookie(reply, await auth.openSession(user.id));
       return { user: toPublicUser(user) };
     } catch (error) {
@@ -48,11 +76,16 @@ export async function registerRoutes(
   app.post('/api/auth/login', async (request, reply) => {
     const body = credentials.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'Preencha e-mail e senha.' });
+    if (!checkAuthRateLimit(`login:${body.data.email}`)) {
+      return reply.code(429).send({ error: 'Muitas tentativas de login. Tente novamente em 1 minuto.' });
+    }
     try {
       const user = await auth.login(body.data.email, body.data.password);
+      console.log(`[AUDIT] login userId=${user.id} email=${body.data.email} ip=${request.ip ?? 'unknown'}`);
       cookie(reply, await auth.openSession(user.id));
       return { user: toPublicUser(user) };
     } catch (error) {
+      console.log(`[AUDIT] login_failed email=${body.data.email} ip=${request.ip ?? 'unknown'}`);
       return reply.code(401).send({ error: error instanceof Error ? error.message : 'E-mail ou senha inválidos.' });
     }
   });

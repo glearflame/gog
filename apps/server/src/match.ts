@@ -313,6 +313,15 @@ export class Match {
       (z * Math.cos(player.yaw) - x * Math.sin(player.yaw)) * distance,
       PLAYER_RADIUS, player.crouched ? 1.35 : PLAYER_HEIGHT, player.phase === 'drop' ? [] : solids,
     );
+    // Anti-teleporte: distância máxima razoável por tick (velocidade máxima 9 * dt máximo 0.1 = 0.9, margem de 2x)
+    const maxDistPerTick = 2.0;
+    const dx = moved.x - player.position.x;
+    const dz = moved.z - player.position.z;
+    const actualDist = Math.hypot(dx, dz);
+    if (actualDist > maxDistPerTick) {
+      // Rejeita movimento impossível: mantém posição anterior
+      return;
+    }
     player.position.x = moved.x;
     player.position.z = moved.z;
     const oldY = player.position.y;

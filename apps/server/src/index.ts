@@ -15,6 +15,16 @@ const auth = new AuthService(db);
 const hub = new NetworkHub(db, auth);
 
 await app.register(fastifyCookie);
+
+// Cabeçalhos de segurança em todas as respostas
+app.addHook('onResponse', async (request, reply) => {
+  reply.header('X-Content-Type-Options', 'nosniff');
+  reply.header('X-Frame-Options', 'DENY');
+  reply.header('X-XSS-Protection', '1; mode=block');
+  reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  reply.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:;");
+});
+
 await registerRoutes(app, db, auth, (user) => hub.profileUpdated(user));
 
 if (existsSync(config.webDist)) {
