@@ -202,6 +202,22 @@ export class NetworkHub implements RoomListener {
         case 'match.heal': this.matchByUser.get(client.user.id)?.heal(client.user.id); break;
         case 'match.build': this.matchByUser.get(client.user.id)?.build(client.user.id); break;
         case 'match.select': this.matchByUser.get(client.user.id)?.select(client.user.id, payload); break;
+        case 'match.chat': {
+          const match = this.matchByUser.get(client.user.id);
+          if (!match) break;
+          const text = String(payload.text ?? '').trim().slice(0, 120);
+          if (!text) break;
+          const player = match.players.get(client.user.id);
+          if (!player) break;
+          this.sendToMatch(match, {
+            type: 'match.chat',
+            from: { id: client.user.id, name: client.user.name },
+            text,
+            team: player.team,
+            at: Date.now(),
+          });
+          break;
+        }
       }
     } catch (error) {
       this.notice(client.user.id, error instanceof Error ? error.message : 'Não foi possível concluir a ação.', 'error');

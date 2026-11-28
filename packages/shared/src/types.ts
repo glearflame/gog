@@ -201,5 +201,6 @@ export type ServerMessage =
   | { type: 'match.shot'; shot: ShotEvent }
   | { type: 'match.end'; result: MatchResult }
   | { type: 'match.notice'; message: string }
+  | { type: 'match.chat'; from: { id: string; name: string }; text: string; team: number; at: number }
   | { type: 'notice'; level: 'info' | 'success' | 'error'; message: string }
   | { type: 'ping'; at: number };
