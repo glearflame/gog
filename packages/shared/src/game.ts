@@ -17,6 +17,7 @@ export interface WeaponSpec {
   range: number;
   cap: number;
   reserve: number;
+  rarity?: 'common' | 'rare' | 'epic' | 'legendary';
 }
 
 export const WEAPONS: Record<'fists' | GunId, WeaponSpec> = {

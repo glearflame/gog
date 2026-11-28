@@ -20,6 +20,7 @@ export interface HudState {
   spectator?: boolean;
   spectatorName?: string;
   downed?: boolean;
+  rarity?: string;
 }
 
 const MAP_LIMIT = 79;
@@ -175,6 +176,7 @@ export class VoxelGame {
       connected: true,
       spectator: spectating,
       downed: snap ? Boolean(snap.downed) : false,
+      rarity: snap?.rarity ?? 'common',
     };
     if (spectatee?.target) base.spectatorName = 'espectando';
     return base;

@@ -88,6 +88,7 @@ export interface PlayerSnapshot {
   inputSeq: number;
   spectator?: boolean;
   downed?: boolean;
+  rarity?: WeaponRarity;
 }
 
 export interface ZoneSnapshot {
@@ -95,6 +96,8 @@ export interface ZoneSnapshot {
   phase: 'waiting' | 'shrinking' | 'closed';
   timeLeft: number;
 }
+
+export type WeaponRarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export interface LootSnapshot {
   id: number;
@@ -104,6 +107,7 @@ export interface LootSnapshot {
   y: number;
   z: number;
   active: boolean;
+  rarity?: WeaponRarity;
 }
 
 export interface BuildSnapshot {

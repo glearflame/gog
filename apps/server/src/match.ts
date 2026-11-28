@@ -53,6 +53,7 @@ interface MatchPlayer {
   history: HistoryPoint[];
   downed: boolean;
   downedUntil: number;
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
 }
 
 interface Build extends BuildSnapshot { y: 0 }
@@ -119,6 +120,7 @@ export class Match {
         input: { moveX: 0, moveZ: 0, yaw: -angle - Math.PI / 2, pitch: -0.15, sprint: false, crouch: false, jump: false, sequence: 0 },
         inputSeq: 0, nextFire: 0, reloadFinish: 0, healFinish: 0, latencyMs: 0, history: [],
         downed: false, downedUntil: 0,
+        rarity: 'common',
       });
     });
     this.createLoot();
@@ -436,10 +438,24 @@ export class Match {
       const j = Math.floor(this.random() * (i + 1));
       [spots[i], spots[j]] = [spots[j]!, spots[i]!];
     }
+
+    // Distribuição de raridades: 60% common, 25% rare, 10% epic, 5% legendary
+    const rollRarity = (): 'common' | 'rare' | 'epic' | 'legendary' => {
+      const r = this.random();
+      if (r < 0.60) return 'common';
+      if (r < 0.85) return 'rare';
+      if (r < 0.95) return 'epic';
+      return 'legendary';
+    };
+
     this.loot = spots.slice(0, 20).map((spot, id) => {
-      const kind = id % 7 === 5 ? 'medkit' : id % 7 === 6 ? 'ammo' : 'weapon';
+      const kind = (id % 7 === 5 ? 'medkit' : id % 7 === 6 ? 'ammo' : 'weapon') as 'weapon' | 'medkit' | 'ammo';
       const gun = kind === 'weapon' ? GUN_IDS[(id + Math.floor(this.random() * GUN_IDS.length)) % GUN_IDS.length]! : null;
-      return { id, kind, gun, x: spot.x, y: 0.35, z: spot.z, active: true, amount: kind === 'ammo' ? 36 : 1 };
+      const base: LootSnapshot & { amount: number } = { id, kind, gun, x: spot.x, y: 0.35, z: spot.z, active: true, amount: kind === 'ammo' ? 36 : 1 };
+      if (kind === 'weapon') {
+        return { ...base, rarity: rollRarity() };
+      }
+      return base;
     });
   }
 
@@ -453,7 +469,9 @@ export class Match {
         player.activeWeapon = item.gun;
         player.ammo = WEAPONS[item.gun].cap;
         player.reserve = WEAPONS[item.gun].reserve;
-        this.callbacks.notice(player.id, `${WEAPONS[item.gun].name} equipada.`);
+        player.rarity = item.rarity ?? 'common';
+        const rarityNames = { common: '', rare: ' (raro)', epic: ' (épico)', legendary: ' (lendário)' };
+        this.callbacks.notice(player.id, `${WEAPONS[item.gun].name}${rarityNames[player.rarity]} equipada.`);
       } else if (item.kind === 'medkit') {
         if (player.kits >= 3) continue;
         player.kits++;
@@ -468,8 +486,12 @@ export class Match {
   private applyDamage(shooter: MatchPlayer, target: MatchPlayer, amount: number): boolean {
     if (!target.alive || target.downed || target.team === shooter.team) return false;
     target.healFinish = 0;
-    const actual = Math.min(target.hp, amount);
-    target.hp = Math.max(0, target.hp - amount);
+    // Multiplicador de dano por raridade: common=1.0x, rare=1.15x, epic=1.3x, legendary=1.5x
+    const rarityMultipliers = { common: 1.0, rare: 1.15, epic: 1.3, legendary: 1.5 };
+    const multiplier = rarityMultipliers[shooter.rarity] ?? 1.0;
+    const boostedAmount = Math.round(amount * multiplier);
+    const actual = Math.min(target.hp, boostedAmount);
+    target.hp = Math.max(0, target.hp - boostedAmount);
     shooter.damage += actual;
     if (target.hp <= 0) {
       // Se tiver aliados vivos, entra em estado "downed" em vez de eliminado
@@ -550,6 +572,7 @@ export class Match {
       kits: player.kits, walls: player.walls, crouched: player.crouched, kills: player.kills, inputSeq: player.inputSeq,
       spectator: !player.alive,
       downed: player.downed,
+      rarity: player.rarity,
     }));
   }
 }

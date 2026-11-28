@@ -269,6 +269,12 @@ footer { height: 30px; font-size: 0.7rem; color: var(--muted); text-align: cente
 .chat-form input { flex: 1; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: rgba(0,0,0,0.45); color: var(--text); font-size: 0.75rem; }
 .chat-form button { padding: 0.4rem 0.8rem; font-size: 0.75rem; }
 
+/* ---------- raridades de armas ---------- */
+.rarity-common { color: #b0b8c0; }
+.rarity-rare { color: #4fc3f7; }
+.rarity-epic { color: #ba68c8; }
+.rarity-legendary { color: #ffb300; }
+
 /* ---------- tela de resultado ---------- */
 .result-card { max-width: 520px; width: min(92vw, 520px); }
 .result-header { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); text-align: center; }
