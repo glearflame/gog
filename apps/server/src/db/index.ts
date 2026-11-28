@@ -1,9 +1,12 @@
 import { config } from '../config.js';
 import { MemoryDatabase } from './memory.js';
 import { PostgresDatabase } from './postgres.js';
-import { lookup as dnsLookup } from 'node:dns';
+import { lookup as dnsLookup, setDefaultResultOrder } from 'node:dns';
 import { promisify } from 'node:util';
 import type { Database } from './types.js';
+
+// Força resolução IPv4 primeiro em todo o processo (evita ENETUNREACH em redes sem IPv6)
+setDefaultResultOrder('ipv4first');
 
 const lookup = promisify(dnsLookup);
 
