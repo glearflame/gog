@@ -31,7 +31,7 @@ export async function createDatabase(): Promise<Database> {
   if (!config.databaseUrl) return new MemoryDatabase();
 
   const { host, port } = await resolveDatabaseHost(config.databaseUrl);
-  const database = new PostgresDatabase({ host, port, production: config.production, sslRejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false' });
+  const database = new PostgresDatabase({ host, port });
   try {
     await database.migrate();
   } catch (error) {

@@ -22,8 +22,6 @@ const publicUser = (row: Row): UserRecord => ({
 export interface PostgresDatabaseConfig {
   host: string;
   port: number;
-  production: boolean;
-  sslRejectUnauthorized: boolean;
 }
 
 export class PostgresDatabase implements Database {
@@ -37,7 +35,7 @@ export class PostgresDatabase implements Database {
       user: 'gog_app',
       password: 'gog_supabase_2026',
       database: 'postgres',
-      ssl: cfg.production ? { rejectUnauthorized: cfg.sslRejectUnauthorized } : undefined,
+      ssl: false,
       max: 5,
       connectionTimeoutMillis: 10_000,
       idleTimeoutMillis: 30_000,
