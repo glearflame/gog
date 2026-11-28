@@ -8,28 +8,27 @@ import type { Database } from './types.js';
 const lookup = promisify(dnsLookup);
 
 /**
- * Resolve o hostname da connection string para IPv4, evitando ENETUNREACH
- * em redes sem IPv6. Retorna os componentes da URL com o IP resolvido.
+ * Resolve o hostname para IPv4, evitando ENETUNREACH em redes sem IPv6.
+ * Retorna { host, port } com o IP resolvido.
  */
-async function resolveDatabaseUrl(url: string): Promise<string> {
+async function resolveDatabaseHost(url: string): Promise<{ host: string; port: number }> {
+  const parsed = new URL(url);
   try {
-    const parsed = new URL(url);
     const { address } = await lookup(parsed.hostname, { family: 4 });
     if (address) {
-      parsed.hostname = address;
-      return parsed.toString();
+      return { host: address, port: parsed.port ? Number(parsed.port) : 5432 };
     }
   } catch {
-    /* se falhar o lookup, usa a URL original */
+    /* se falhar o lookup, usa o hostname original */
   }
-  return url;
+  return { host: parsed.hostname, port: parsed.port ? Number(parsed.port) : 5432 };
 }
 
 export async function createDatabase(): Promise<Database> {
   if (!config.databaseUrl) return new MemoryDatabase();
 
-  const resolvedUrl = await resolveDatabaseUrl(config.databaseUrl);
-  const database = new PostgresDatabase(resolvedUrl, config.production);
+  const { host, port } = await resolveDatabaseHost(config.databaseUrl);
+  const database = new PostgresDatabase({ host, port, production: config.production, sslRejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false' });
   try {
     await database.migrate();
   } catch (error) {

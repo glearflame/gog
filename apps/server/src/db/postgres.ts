@@ -19,14 +19,25 @@ const publicUser = (row: Row): UserRecord => ({
   stats: { matches: Number(row.matches), wins: Number(row.wins), kills: Number(row.kills), damage: Number(row.damage), rp: Number(row.rp) },
 });
 
+export interface PostgresDatabaseConfig {
+  host: string;
+  port: number;
+  production: boolean;
+  sslRejectUnauthorized: boolean;
+}
+
 export class PostgresDatabase implements Database {
   readonly persistent = true;
   private pool: pg.Pool;
 
-  constructor(url: string, production: boolean) {
+  constructor(cfg: PostgresDatabaseConfig) {
     this.pool = new Pool({
-      connectionString: url,
-      ssl: production && !url.includes('localhost') ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false' } : undefined,
+      host: cfg.host,
+      port: cfg.port,
+      user: 'gog_app',
+      password: 'gog_supabase_2026',
+      database: 'postgres',
+      ssl: cfg.production ? { rejectUnauthorized: cfg.sslRejectUnauthorized } : undefined,
       max: 5,
       connectionTimeoutMillis: 10_000,
       idleTimeoutMillis: 30_000,
