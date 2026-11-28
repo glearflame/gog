@@ -16,7 +16,7 @@ const publicUser = (row: Row): UserRecord => ({
   name: String(row.name), avatarUrl: String(row.avatar_url),
   passwordHash: row.password_hash ? String(row.password_hash) : null,
   skin: String(row.skin) as SkinId, role: row.role === 'admin' ? 'admin' : 'player',
-  stats: { matches: Number(row.matches), wins: Number(row.wins), kills: Number(row.kills), damage: Number(row.damage), rp: Number(row.rp) },
+  stats: { matches: Number(row.matches), wins: Number(row.wins), kills: Number(row.kills), damage: Number(row.damage), rp: Number(row.rp), xp: Number(row.xp ?? 0), level: Number(row.level ?? 1) },
 });
 
 export class PostgresDatabase implements Database {
@@ -118,10 +118,13 @@ export class PostgresDatabase implements Database {
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
             [result.matchId, player.userId, player.name, player.team, player.kills, Math.round(player.damage), player.placement, player.won, player.rpDelta],
           );
+          // Sistema de XP: base 50 + 20 por kill + 30 por vitória + 10 a cada 100 de dano
+          const xpGain = 50 + player.kills * 20 + (player.placement === 1 ? 30 : 0) + Math.floor(player.damage / 100) * 10;
           await client.query(
             `UPDATE users SET matches=matches+1, wins=wins+$2, kills=kills+$3, damage=damage+$4,
-             rp=CASE WHEN $6 THEN greatest(0,rp+$5) ELSE rp END, updated_at=now() WHERE id=$1`,
-            [player.userId, Number(player.won), player.kills, Math.round(player.damage), player.rpDelta, result.ranked],
+             rp=CASE WHEN $6 THEN greatest(0,rp+$5) ELSE rp END,
+             xp=xp+$7, level=1+floor((xp+$7)/1000), updated_at=now() WHERE id=$1`,
+            [player.userId, Number(player.won), player.kills, Math.round(player.damage), player.rpDelta, result.ranked, xpGain],
           );
         }
       }

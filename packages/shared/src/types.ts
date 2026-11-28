@@ -11,6 +11,8 @@ export interface UserStats {
   kills: number;
   damage: number;
   rp: number;
+  xp?: number;
+  level?: number;
 }
 
 export interface PublicUser {

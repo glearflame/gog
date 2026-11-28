@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS users (
   kills integer NOT NULL DEFAULT 0,
   damage integer NOT NULL DEFAULT 0,
   rp integer NOT NULL DEFAULT 0,
+  xp integer NOT NULL DEFAULT 0,
+  level integer NOT NULL DEFAULT 1,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );

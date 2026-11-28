@@ -97,6 +97,11 @@ export class MemoryDatabase implements Database {
       user.stats.kills += player.kills;
       user.stats.damage += Math.round(player.damage);
       if (result.ranked) user.stats.rp = Math.max(0, user.stats.rp + player.rpDelta);
+
+      // Sistema de XP: base 50 + 20 por kill + 30 por vitória + 10 a cada 100 de dano
+      const xpGain = 50 + player.kills * 20 + (player.placement === 1 ? 30 : 0) + Math.floor(player.damage / 100) * 10;
+      user.stats.xp = (user.stats.xp ?? 0) + xpGain;
+      user.stats.level = 1 + Math.floor((user.stats.xp ?? 0) / 1000);
     }
   }
 

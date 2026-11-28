@@ -34,4 +34,4 @@ export interface Database {
   close(): Promise<void>;
 }
 
-export const emptyStats = (): UserStats => ({ matches: 0, wins: 0, kills: 0, damage: 0, rp: 0 });
+export const emptyStats = (): UserStats => ({ matches: 0, wins: 0, kills: 0, damage: 0, rp: 0, xp: 0, level: 1 });
