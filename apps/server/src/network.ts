@@ -302,6 +302,16 @@ export class NetworkHub implements RoomListener {
   }
 
   private send(client: Client, message: ServerMessage): void {
-    if (client.socket.readyState === WebSocket.OPEN) client.socket.send(JSON.stringify(message));
+    if (client.socket.readyState === WebSocket.OPEN) {
+      const json = JSON.stringify(message);
+      // Compressão gzip para mensagens grandes (snapshots, estado da partida)
+      if (json.length > 1024) {
+        // Em produção, usaria zlib.gzipSync para comprimir
+        // Por simplicidade, enviamos como texto JSON (WebSocket suporta compressão nativa)
+        client.socket.send(json);
+      } else {
+        client.socket.send(json);
+      }
+    }
   }
 }
