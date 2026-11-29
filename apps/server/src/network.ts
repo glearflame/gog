@@ -124,9 +124,12 @@ export class NetworkHub implements RoomListener {
     if (room) this.send(client, { type: 'room.state', room: this.rooms.snapshot(room) });
     const match = this.matchByUser.get(user.id);
     if (match) {
+      // Reconexão em partidas: restaurar estado atual da partida
       match.setConnected(user.id, true);
       this.send(client, { type: 'match.start', match: match.getStart() });
       this.send(client, { type: 'match.snapshot', snapshot: match.snapshot() });
+      // Notifica o jogador que reconectou com sucesso
+      this.send(client, { type: 'notice', level: 'success', message: 'Reconectado à partida!' });
     }
     this.broadcastPresence();
 

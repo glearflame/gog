@@ -167,6 +167,11 @@ export class Match {
     player.connected = connected;
     player.disconnectedAt = connected ? null : Date.now();
     if (!connected) player.input.moveX = player.input.moveZ = 0;
+    else {
+      // Restaura estado do jogador quando reconecta
+      // Envia snapshot atual para o cliente reconectado
+      this.callbacks.snapshot(this.snapshot());
+    }
   }
 
   setLatency(userId: string, rtt: number): void {
