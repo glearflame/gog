@@ -80,6 +80,8 @@ export class VoxelGame {
 
   private mySnapshot: PlayerSnapshot | null = null;
   private matchStarted = false;
+  private pendingInputs: Array<{ seq: number; moveX: number; moveZ: number; yaw: number; pitch: number }> = [];
+  private lastConfirmedSeq = 0;
 
   constructor(
     container: HTMLDivElement,
@@ -331,9 +333,33 @@ export class VoxelGame {
       }
     }
 
-    this.localMesh.position.set(player.x, player.y, player.z);
+    // Rollback netcode: servidor confirma posição, reaplica inputs não confirmados
+    if (player.inputSeq > this.lastConfirmedSeq) {
+      this.lastConfirmedSeq = player.inputSeq;
+      // Remove inputs confirmados pelo servidor
+      this.pendingInputs = this.pendingInputs.filter((input) => input.seq > player.inputSeq);
+
+      // Reaplica inputs não confirmados para prever posição atual
+      if (this.pendingInputs.length > 0) {
+        let predictedX = player.x;
+        let predictedZ = player.z;
+        for (const input of this.pendingInputs) {
+          // Aplica movimento pendente (simplificado)
+          predictedX += input.moveX * 0.1;
+          predictedZ += input.moveZ * 0.1;
+        }
+        this.localMesh.position.set(predictedX, player.y, predictedZ);
+        this.camera.position.set(predictedX, player.y + CAMERA_HEIGHT, predictedZ);
+      } else {
+        this.localMesh.position.set(player.x, player.y, player.z);
+        this.camera.position.set(player.x, player.y + CAMERA_HEIGHT, player.z);
+      }
+    } else {
+      this.localMesh.position.set(player.x, player.y, player.z);
+      this.camera.position.set(player.x, player.y + CAMERA_HEIGHT, player.z);
+    }
+
     this.localMesh.rotation.y = player.yaw;
-    this.camera.position.set(player.x, player.y + CAMERA_HEIGHT, player.z);
     this.camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
     if (this.localWeapon && player.activeWeapon !== 'fists' && player.gun) {
       this.localWeapon.visible = true;
@@ -561,6 +587,18 @@ export class VoxelGame {
     const moveX = (this.keys.has('KeyA') ? -1 : 0) + (this.keys.has('KeyD') ? 1 : 0);
     const moveZ = (this.keys.has('KeyW') ? -1 : 0) + (this.keys.has('KeyS') ? 1 : 0);
     this.inputSequence++;
+
+    // Adiciona input pendente para rollback netcode
+    this.pendingInputs.push({
+      seq: this.inputSequence,
+      moveX,
+      moveZ,
+      yaw: this.camera.rotation.y,
+      pitch: this.camera.rotation.x,
+    });
+    // Limita histórico de inputs pendentes
+    if (this.pendingInputs.length > 60) this.pendingInputs.shift();
+
     this.client.send('match.input', {
       moveX, moveZ,
       yaw: this.camera.rotation.y,
