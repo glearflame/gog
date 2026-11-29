@@ -1,4 +1,4 @@
-export type GameMode = 'solo' | 'duo' | 'squad';
+export type GameMode = 'solo' | 'duo' | 'squad' | 'lastteam' | 'capture' | 'deathmatch';
 export type RoomVisibility = 'public' | 'private';
 export type RoomStatus = 'waiting' | 'countdown' | 'playing';
 export type SkinId = 'scout' | 'forest' | 'ocean' | 'ember';

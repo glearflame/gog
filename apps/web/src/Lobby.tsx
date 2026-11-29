@@ -20,8 +20,11 @@ const modes: Array<{ id: GameMode; name: string; detail: string }> = [
   { id: 'solo', name: 'SOLO', detail: '8 jogadores · cada um por si' },
   { id: 'duo', name: 'DUO', detail: '4 duplas · sem fogo amigo' },
   { id: 'squad', name: 'ESQUADRÃO', detail: '2 esquadrões de 4' },
+  { id: 'lastteam', name: 'LAST TEAM', detail: '2 esquadrões de 4 · zona rápida' },
+  { id: 'capture', name: 'CAPTURE A ZONA', detail: '2 esquadrões de 4 · capture pontos' },
+  { id: 'deathmatch', name: 'DEATHMATCH', detail: 'cada um por si · respawn 5s' },
 ];
-const modeName = (mode: GameMode) => mode === 'solo' ? 'Solo' : mode === 'duo' ? 'Duo' : 'Esquadrão';
+const modeName = (mode: GameMode) => mode === 'solo' ? 'Solo' : mode === 'duo' ? 'Duo' : mode === 'squad' ? 'Esquadrão' : mode === 'lastteam' ? 'Last Team' : mode === 'capture' ? 'Capture a Zona' : 'Deathmatch';
 const skinNames: Record<SkinId, string> = { scout: 'Batedor', forest: 'Floresta', ocean: 'Oceano', ember: 'Brasa' };
 
 export default function Lobby({ client, user, connected, online, players, rooms, room, onLogout, onUser }: Props) {

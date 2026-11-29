@@ -130,9 +130,10 @@ export function rayBox(origin: Vec3, direction: Vec3, box: MapObstacle, maxDista
   return near >= 0 && near <= maxDistance ? near : null;
 }
 
-export function zoneAt(elapsed: number): ZoneSnapshot {
-  const wait = 45;
-  const duration = 240;
+export function zoneAt(elapsed: number, mode?: GameMode): ZoneSnapshot {
+  // Tempos ajustados por modo de jogo
+  const wait = mode === 'deathmatch' ? 20 : mode === 'lastteam' ? 30 : 45;
+  const duration = mode === 'deathmatch' ? 90 : mode === 'lastteam' ? 120 : 240;
   if (elapsed < wait) return { radius: 78, phase: 'waiting', timeLeft: Math.ceil(wait - elapsed) };
   if (elapsed < wait + duration) {
     const progress = (elapsed - wait) / duration;
@@ -142,7 +143,9 @@ export function zoneAt(elapsed: number): ZoneSnapshot {
 }
 
 export function teamSize(mode: GameMode): number {
-  return mode === 'squad' ? 4 : mode === 'duo' ? 2 : 1;
+  if (mode === 'squad' || mode === 'lastteam' || mode === 'capture') return 4;
+  if (mode === 'duo') return 2;
+  return 1; // solo e deathmatch
 }
 
 export function mulberry32(seed: number): () => number {

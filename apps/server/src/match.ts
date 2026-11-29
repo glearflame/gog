@@ -54,6 +54,7 @@ interface MatchPlayer {
   downed: boolean;
   downedUntil: number;
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
+  respawnAt: number | undefined;
 }
 
 interface Build extends BuildSnapshot { y: 0 }
@@ -121,6 +122,7 @@ export class Match {
         inputSeq: 0, nextFire: 0, reloadFinish: 0, healFinish: 0, latencyMs: 0, history: [],
         downed: false, downedUntil: 0,
         rarity: 'common',
+        respawnAt: undefined,
       });
     });
     this.createLoot();
@@ -311,7 +313,7 @@ export class Match {
     this.elapsed = Math.max(0, (now - this.startedAt) / 1000);
     this.tickCount++;
     const solids = [...MAP_OBSTACLES, ...this.buildObstacles()];
-    const zone = zoneAt(this.elapsed);
+    const zone = zoneAt(this.elapsed, this.room.mode);
 
     for (const player of this.players.values()) {
       if (!player.alive) continue;
@@ -324,6 +326,16 @@ export class Match {
         // Tempo de downed expirou: elimina definitivamente
         this.eliminate(player, null);
         continue;
+      }
+      // Deathmatch: respawn após 5 segundos
+      if (this.room.mode === 'deathmatch' && player.respawnAt && this.elapsed >= player.respawnAt) {
+        player.alive = true;
+        player.hp = MAX_HP;
+        player.downed = false;
+        player.respawnAt = undefined;
+        player.position.x = (this.random() - 0.5) * 60;
+        player.position.z = (this.random() - 0.5) * 60;
+        this.callbacks.notice(player.id, 'Você foi revivido!');
       }
       this.movePlayer(player, dt, solids);
       this.collectLoot(player);
@@ -342,7 +354,7 @@ export class Match {
   }
 
   snapshot(now = Date.now()): MatchSnapshot {
-    return { tick: this.tickCount, serverTime: now, elapsed: this.elapsed, players: this.playerSnapshots(), zone: zoneAt(this.elapsed), loot: this.loot.map(({ amount: _amount, ...item }) => ({ ...item })), builds: [...this.builds.values()].map((build) => ({ ...build })) };
+    return { tick: this.tickCount, serverTime: now, elapsed: this.elapsed, players: this.playerSnapshots(), zone: zoneAt(this.elapsed, this.room.mode), loot: this.loot.map(({ amount: _amount, ...item }) => ({ ...item })), builds: [...this.builds.values()].map((build) => ({ ...build })) };
   }
 
   close(): void {
@@ -517,6 +529,14 @@ export class Match {
     player.hp = 0;
     player.downed = false;
     player.input.moveX = player.input.moveZ = 0;
+
+    // Em deathmatch, o jogador respawna após 5 segundos
+    if (this.room.mode === 'deathmatch') {
+      player.respawnAt = this.elapsed + 5;
+      this.callbacks.notice(player.id, 'Você será revivido em 5 segundos…');
+      return;
+    }
+
     const teamAlive = [...this.players.values()].some((other) => other.alive && other.team === player.team);
     if (!teamAlive && !this.teamPlacements.has(player.team)) {
       const remainingTeams = new Set([...this.players.values()].filter((other) => other.alive).map((other) => other.team)).size;
@@ -526,6 +546,14 @@ export class Match {
 
   private checkEnd(): void {
     if (this.ended || this.elapsed < 2) return;
+
+    // Deathmatch: termina por tempo (5 min) ou primeiro a 20 kills
+    if (this.room.mode === 'deathmatch') {
+      const timeUp = this.elapsed >= 300; // 5 minutos
+      const killLeader = [...this.players.values()].find((p) => p.kills >= 20);
+      if (!timeUp && !killLeader) return;
+    }
+
     const alive = [...this.players.values()].filter((player) => player.alive);
     const teams = new Set(alive.map((player) => player.team));
     if (teams.size > 1) return;
