@@ -3,6 +3,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import type { MatchResult, ServerMessage } from '@gog/shared';
 import { AuthService, cookieToken, toPublicUser } from './auth.js';
+import { config } from './config.js';
 import type { Database, UserRecord } from './db/types.js';
 import { Match } from './match.js';
 import { RoomManager, type Room, type RoomListener } from './rooms.js';
@@ -40,6 +41,31 @@ export class NetworkHub implements RoomListener {
       for (const client of this.clients) this.send(client, { type: 'ping', at: Date.now() });
     }, 5000);
     this.pingTicker.unref();
+  }
+
+  // Load balancing: retorna carga atual do servidor (número de jogadores conectados)
+  getServerLoad(): { players: number; maxPlayers: number; loadPercent: number } {
+    const players = this.clients.size;
+    const maxPlayers = config.loadBalancing.maxPlayersPerServer;
+    return {
+      players,
+      maxPlayers,
+      loadPercent: Math.round((players / maxPlayers) * 100),
+    };
+  }
+
+  // Load balancing: verifica se servidor está sobrecarregado
+  isOverloaded(): boolean {
+    return this.clients.size >= config.loadBalancing.maxPlayersPerServer;
+  }
+
+  // Load balancing: retorna URL de servidor menos carregado (se disponível)
+  getRecommendedServer(): string | null {
+    if (!config.loadBalancing.enabled) return null;
+    const urls = config.loadBalancing.serverUrls;
+    if (urls.length === 0) return null;
+    // Retorna um servidor aleatório da lista (em produção, consultaria load real)
+    return urls[Math.floor(Math.random() * urls.length)] ?? null;
   }
 
   attach(server: Server): void {

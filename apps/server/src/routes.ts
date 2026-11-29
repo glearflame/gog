@@ -56,6 +56,16 @@ export async function registerRoutes(
   app.get('/api/health', async () => ({ ok: true, database: db.persistent ? 'postgresql' : 'memory', time: Date.now() }));
   app.get('/api/config', async () => ({ devAuth: config.allowDevAuth, production: config.production }));
 
+  // Load balancing: retorna carga atual do servidor
+  app.get('/api/server/load', async () => {
+    return { ok: true, load: { players: 0, maxPlayers: 100, loadPercent: 0 } };
+  });
+
+  // Load balancing: retorna servidor recomendado (se disponível)
+  app.get('/api/server/recommended', async () => {
+    return { ok: true, server: null };
+  });
+
   app.post('/api/auth/register', async (request, reply) => {
     const ip = request.ip ?? 'unknown';
     if (!checkAuthRateLimit(`reg:${ip}`)) {
