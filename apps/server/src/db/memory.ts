@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type SeasonalEventRecord, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -182,6 +182,32 @@ export class MemoryDatabase implements Database {
     pass.currentLevel = currentLevel;
     pass.currentXp = currentXp;
     pass.premiumUnlocked = premiumUnlocked;
+  }
+
+  private activeEvent: SeasonalEventRecord | null = {
+    id: 'event-winter-2026',
+    name: 'Inverno na Arena',
+    description: 'Zona mais rápida e armas lendárias em dobro!',
+    theme: 'winter',
+    active: true,
+    startsAt: Date.now() - 86400000,
+    endsAt: Date.now() + 7 * 86400000,
+    rules: {
+      zoneSpeed: 'fast',
+      weaponRarity: 'legendary',
+      specialWeapons: true,
+      respawnEnabled: false,
+      doubleXp: true,
+    },
+    rewards: {
+      rp: 50,
+      xp: 200,
+      skin: 'winter-scout',
+    },
+  };
+
+  async getActiveEvent(): Promise<SeasonalEventRecord | null> {
+    return this.activeEvent;
   }
 
   async close(): Promise<void> {}

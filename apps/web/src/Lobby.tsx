@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SKINS, type GameMode, type HistoryEntry, type LeaderboardEntry, type PresencePlayer, type PublicUser, type RoomListItem, type RoomState, type SkinId, type Challenge, type BattlePass } from '@gog/shared';
+import { SKINS, type GameMode, type HistoryEntry, type LeaderboardEntry, type PresencePlayer, type PublicUser, type RoomListItem, type RoomState, type SkinId, type Challenge, type BattlePass, type SeasonalEvent } from '@gog/shared';
 import type { GameClient } from './network';
 import { api } from './api';
 
@@ -45,10 +45,12 @@ export default function Lobby({ client, user, connected, online, players, rooms,
     if (tab === 'history') api<{ history: HistoryEntry[] }>('/api/history').then((response) => setHistory(response.history)).catch((error) => setMessage(error.message));
     if (tab === 'challenges') api<{ challenges: Challenge[] }>('/api/challenges').then((response) => setChallenges(response.challenges)).catch((error) => setMessage(error.message));
     if (tab === 'battlepass') api<{ battlePass: BattlePass }>('/api/battlepass').then((response) => setBattlePass(response.battlePass)).catch((error) => setMessage(error.message));
+    if (tab === 'play') api<{ event: SeasonalEvent | null }>('/api/event').then((response) => setActiveEvent(response.event)).catch(() => {});
   }, [tab]);
 
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [battlePass, setBattlePass] = useState<BattlePass | null>(null);
+  const [activeEvent, setActiveEvent] = useState<SeasonalEvent | null>(null);
 
   const copyInvite = async () => {
     if (!room) return;
@@ -116,6 +118,7 @@ export default function Lobby({ client, user, connected, online, players, rooms,
       </section> : <>
         <section className="play-column">
           <div className="hero-banner"><div><p className="eyebrow">TEMPORADA BLOCOS · 8 JOGADORES</p><h1>Entre. Equipe.<br /><span>Sobreviva.</span></h1><p>Partidas rápidas, arena voxel e nenhuma vantagem comprada.</p></div><VoxelCharacter skin={user.skin} /></div>
+          {activeEvent && <div className="event-banner"><div><p className="eyebrow">EVENTO ATIVO · {activeEvent.theme.toUpperCase()}</p><h2>{activeEvent.name}</h2><p>{activeEvent.description}</p><small>Recompensas: +{activeEvent.rewards.rp} RP · +{activeEvent.rewards.xp} XP</small></div></div>}
           <div className="quick-grid">{modes.map((item) => <button key={item.id} className="mode-card" disabled={!connected} onClick={() => client.send('queue.join', { mode: item.id })}><span className="mode-icon">{item.id === 'solo' ? '◆' : item.id === 'duo' ? '◆◆' : '◆◆◆◆'}</span><b>{item.name}</b><small>{item.detail}</small><em>PARTIDA RÁPIDA · RANQUEADA</em></button>)}</div>
           <div className="custom-grid">
             <form className="panel custom-form" onSubmit={(event) => { event.preventDefault(); client.send('room.create', { name, mode, visibility }); }}><p className="eyebrow">JOGUE COM SEUS AMIGOS</p><h2>Criar sala personalizada</h2>

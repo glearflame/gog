@@ -134,4 +134,8 @@ export async function registerRoutes(
     const user = await requireUser(request, reply);
     if (user) return { battlePass: await db.getBattlePass(user.id) };
   });
+
+  app.get('/api/event', async () => {
+    return { event: await db.getActiveEvent() };
+  });
 }

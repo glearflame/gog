@@ -41,6 +41,28 @@ export interface BattlePassRecord {
   premiumUnlocked: boolean;
 }
 
+export interface SeasonalEventRecord {
+  id: string;
+  name: string;
+  description: string;
+  theme: string;
+  active: boolean;
+  startsAt: number;
+  endsAt: number;
+  rules: {
+    zoneSpeed?: 'normal' | 'fast' | 'veryfast';
+    weaponRarity?: 'common' | 'rare' | 'epic' | 'legendary';
+    specialWeapons?: boolean;
+    respawnEnabled?: boolean;
+    doubleXp?: boolean;
+  };
+  rewards: {
+    rp: number;
+    xp: number;
+    skin?: string;
+  };
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -58,6 +80,7 @@ export interface Database {
   updateChallengeProgress(userId: string, challengeId: string, progress: number, completed: boolean): Promise<void>;
   getBattlePass(userId: string): Promise<BattlePassRecord>;
   updateBattlePass(userId: string, currentLevel: number, currentXp: number, premiumUnlocked: boolean): Promise<void>;
+  getActiveEvent(): Promise<SeasonalEventRecord | null>;
   close(): Promise<void>;
 }
 

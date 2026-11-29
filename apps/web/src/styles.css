@@ -299,6 +299,13 @@ footer { height: 30px; font-size: 0.7rem; color: var(--muted); text-align: cente
 .battlepass-tier span { font-size: 0.8rem; font-weight: 700; color: var(--text); }
 .battlepass-tier small { font-size: 0.7rem; color: var(--muted); }
 
+/* ---------- evento sazonal ---------- */
+.event-banner { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: linear-gradient(135deg, rgba(110,168,254,0.15), rgba(143,214,148,0.15)); border: 1px solid var(--accent); border-radius: 12px; }
+.event-banner > div { flex: 1; }
+.event-banner h2 { font-size: 1.2rem; margin-bottom: 0.4rem; color: var(--text); }
+.event-banner p { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.4rem; }
+.event-banner small { color: var(--accent2); font-size: 0.8rem; }
+
 /* ---------- tela de resultado ---------- */
 .result-card { max-width: 520px; width: min(92vw, 520px); }
 .result-header { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); text-align: center; }

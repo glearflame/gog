@@ -217,6 +217,28 @@ export interface BattlePass {
   premiumUnlocked: boolean;
 }
 
+export interface SeasonalEvent {
+  id: string;
+  name: string;
+  description: string;
+  theme: string;
+  active: boolean;
+  startsAt: number;
+  endsAt: number;
+  rules: {
+    zoneSpeed?: 'normal' | 'fast' | 'veryfast';
+    weaponRarity?: 'common' | 'rare' | 'epic' | 'legendary';
+    specialWeapons?: boolean;
+    respawnEnabled?: boolean;
+    doubleXp?: boolean;
+  };
+  rewards: {
+    rp: number;
+    xp: number;
+    skin?: string;
+  };
+}
+
 export interface LeaderboardEntry {
   publicId: string;
   name: string;

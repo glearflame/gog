@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, SeasonalEventRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -206,6 +206,21 @@ export class PostgresDatabase implements Database {
       'UPDATE battle_pass SET current_level=$3, current_xp=$4, premium_unlocked=$5 WHERE user_id=$1',
       [userId, currentLevel, currentXp, premiumUnlocked],
     );
+  }
+
+  async getActiveEvent(): Promise<SeasonalEventRecord | null> {
+    const result = await this.pool.query(
+      'SELECT * FROM seasonal_events WHERE active=true AND starts_at<=now() AND ends_at>=now() LIMIT 1',
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0] as Row;
+    return {
+      id: String(row.id), name: String(row.name), description: String(row.description),
+      theme: String(row.theme), active: Boolean(row.active),
+      startsAt: Number(row.starts_at), endsAt: Number(row.ends_at),
+      rules: row.rules as SeasonalEventRecord['rules'],
+      rewards: row.rewards as SeasonalEventRecord['rewards'],
+    };
   }
 
   async close(): Promise<void> { await this.pool.end(); }

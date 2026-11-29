@@ -79,6 +79,20 @@ CREATE TABLE IF NOT EXISTS battle_pass (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS seasonal_events (
+  id varchar(255) PRIMARY KEY,
+  name varchar(100) NOT NULL,
+  description text NOT NULL,
+  theme varchar(50) NOT NULL,
+  active boolean NOT NULL DEFAULT true,
+  starts_at timestamptz NOT NULL,
+  ends_at timestamptz NOT NULL,
+  rules jsonb NOT NULL DEFAULT '{}',
+  rewards jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS seasonal_events_active_idx ON seasonal_events(active, starts_at, ends_at);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -87,5 +101,6 @@ ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;
 ALTER TABLE challenges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE battle_pass ENABLE ROW LEVEL SECURITY;
+ALTER TABLE seasonal_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;
