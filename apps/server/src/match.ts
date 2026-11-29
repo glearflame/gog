@@ -208,7 +208,10 @@ export class Match {
 
     for (const candidate of this.players.values()) {
       if (candidate.id === shooter.id || !candidate.alive || candidate.phase !== 'ground' || candidate.team === shooter.team) continue;
-      const position = this.historicalPosition(candidate, now - Math.min(150, shooter.latencyMs / 2));
+      // Lag compensation avançada: compensa latência do cliente (histórico de posições)
+      // Usa o histórico de posições para calcular a posição exata do alvo no momento do tiro
+      const latencyCompensation = Math.min(200, shooter.latencyMs + 50); // 50ms extra para compensação
+      const position = this.historicalPosition(candidate, now - latencyCompensation);
       const body: MapObstacle = { id: candidate.id, kind: 'wall', x: position.x, y: position.y, z: position.z, w: 0.85, h: candidate.crouched ? 1.35 : PLAYER_HEIGHT, d: 0.75 };
       const distance = rayBox(origin, direction, body, nearest);
       if (distance !== null && distance < nearest) {
@@ -657,12 +660,27 @@ export class Match {
 
   private historicalPosition(player: MatchPlayer, at: number): Vec3 {
     if (!player.history.length) return player.position;
-    let selected = player.history[0]!;
-    for (const point of player.history) {
-      if (point.at > at) break;
-      selected = point;
+
+    // Interpolação linear entre pontos do histórico para posição mais precisa
+    const history = player.history;
+    if (at <= history[0]!.at) return history[0]!;
+    if (at >= history[history.length - 1]!.at) return history[history.length - 1]!;
+
+    // Encontra os dois pontos mais próximos para interpolar
+    for (let i = 0; i < history.length - 1; i++) {
+      const a = history[i]!;
+      const b = history[i + 1]!;
+      if (a.at <= at && b.at >= at) {
+        const t = (at - a.at) / (b.at - a.at);
+        return {
+          x: a.x + (b.x - a.x) * t,
+          y: a.y + (b.y - a.y) * t,
+          z: a.z + (b.z - a.z) * t,
+        };
+      }
     }
-    return selected;
+
+    return history[history.length - 1]!;
   }
 
   private buildObstacles(): MapObstacle[] {
