@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type ChallengeRecord, type Database, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -158,6 +158,30 @@ export class MemoryDatabase implements Database {
     if (!challenge) return;
     challenge.progress = progress;
     challenge.completed = completed;
+  }
+
+  private battlePasses = new Map<string, BattlePassRecord>();
+
+  async getBattlePass(userId: string): Promise<BattlePassRecord> {
+    const existing = this.battlePasses.get(userId);
+    if (existing) return existing;
+    const initial: BattlePassRecord = {
+      userId,
+      season: 'S1',
+      currentLevel: 1,
+      currentXp: 0,
+      premiumUnlocked: false,
+    };
+    this.battlePasses.set(userId, initial);
+    return initial;
+  }
+
+  async updateBattlePass(userId: string, currentLevel: number, currentXp: number, premiumUnlocked: boolean): Promise<void> {
+    const pass = this.battlePasses.get(userId);
+    if (!pass) return;
+    pass.currentLevel = currentLevel;
+    pass.currentXp = currentXp;
+    pass.premiumUnlocked = premiumUnlocked;
   }
 
   async close(): Promise<void> {}

@@ -290,6 +290,15 @@ footer { height: 30px; font-size: 0.7rem; color: var(--muted); text-align: cente
 .challenge-reward { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem; color: var(--accent2); }
 .challenge-badge { font-size: 0.7rem; color: var(--green); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 
+/* ---------- passe de batalha ---------- */
+.battlepass-info { display: flex; gap: 1rem; margin-bottom: 1rem; }
+.battlepass-info span { padding: 0.4rem 0.8rem; border-radius: 8px; background: rgba(0,0,0,0.25); font-size: 0.85rem; color: var(--text); }
+.battlepass-tiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+.battlepass-tier { display: flex; flex-direction: column; align-items: center; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); opacity: 0.5; }
+.battlepass-tier.unlocked { opacity: 1; border-color: var(--accent); background: rgba(110,168,254,0.1); }
+.battlepass-tier span { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+.battlepass-tier small { font-size: 0.7rem; color: var(--muted); }
+
 /* ---------- tela de resultado ---------- */
 .result-card { max-width: 520px; width: min(92vw, 520px); }
 .result-header { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); text-align: center; }

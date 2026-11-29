@@ -70,6 +70,15 @@ CREATE TABLE IF NOT EXISTS challenges (
 );
 CREATE INDEX IF NOT EXISTS challenges_user_idx ON challenges(user_id, period, completed);
 
+CREATE TABLE IF NOT EXISTS battle_pass (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  season varchar(10) NOT NULL,
+  current_level integer NOT NULL DEFAULT 1,
+  current_xp integer NOT NULL DEFAULT 0,
+  premium_unlocked boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -77,5 +86,6 @@ ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;
 ALTER TABLE challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE battle_pass ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

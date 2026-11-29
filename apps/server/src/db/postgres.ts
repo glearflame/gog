@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { ChallengeRecord, Database, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -177,6 +177,34 @@ export class PostgresDatabase implements Database {
     await this.pool.query(
       'UPDATE challenges SET progress=$3, completed=$4 WHERE id=$1 AND user_id=$2',
       [challengeId, userId, progress, completed],
+    );
+  }
+
+  async getBattlePass(userId: string): Promise<BattlePassRecord> {
+    const result = await this.pool.query(
+      'SELECT * FROM battle_pass WHERE user_id=$1',
+      [userId],
+    );
+    if (result.rows.length === 0) {
+      // Cria passe de batalha inicial para o usuário
+      const initial = { userId, season: 'S1', currentLevel: 1, currentXp: 0, premiumUnlocked: false };
+      await this.pool.query(
+        'INSERT INTO battle_pass (user_id, season, current_level, current_xp, premium_unlocked) VALUES ($1, $2, $3, $4, $5)',
+        [userId, initial.season, initial.currentLevel, initial.currentXp, initial.premiumUnlocked],
+      );
+      return initial;
+    }
+    const row = result.rows[0] as Row;
+    return {
+      userId: String(row.user_id), season: String(row.season), currentLevel: Number(row.current_level),
+      currentXp: Number(row.current_xp), premiumUnlocked: Boolean(row.premium_unlocked),
+    };
+  }
+
+  async updateBattlePass(userId: string, currentLevel: number, currentXp: number, premiumUnlocked: boolean): Promise<void> {
+    await this.pool.query(
+      'UPDATE battle_pass SET current_level=$3, current_xp=$4, premium_unlocked=$5 WHERE user_id=$1',
+      [userId, currentLevel, currentXp, premiumUnlocked],
     );
   }
 

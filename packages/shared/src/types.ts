@@ -201,6 +201,22 @@ export interface Challenge {
   expiresAt: number;
 }
 
+export interface BattlePassTier {
+  level: number;
+  name: string;
+  rewardType: 'skin' | 'rp' | 'xp' | 'emote' | 'title';
+  rewardValue: string;
+  premium: boolean;
+}
+
+export interface BattlePass {
+  season: string;
+  currentLevel: number;
+  currentXp: number;
+  tiers: BattlePassTier[];
+  premiumUnlocked: boolean;
+}
+
 export interface LeaderboardEntry {
   publicId: string;
   name: string;

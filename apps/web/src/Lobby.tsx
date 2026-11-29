@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SKINS, type GameMode, type HistoryEntry, type LeaderboardEntry, type PresencePlayer, type PublicUser, type RoomListItem, type RoomState, type SkinId, type Challenge } from '@gog/shared';
+import { SKINS, type GameMode, type HistoryEntry, type LeaderboardEntry, type PresencePlayer, type PublicUser, type RoomListItem, type RoomState, type SkinId, type Challenge, type BattlePass } from '@gog/shared';
 import type { GameClient } from './network';
 import { api } from './api';
 
@@ -15,7 +15,7 @@ interface Props {
   onUser(user: PublicUser): void;
 }
 
-type Tab = 'play' | 'ranking' | 'history' | 'challenges' | 'profile';
+type Tab = 'play' | 'ranking' | 'history' | 'challenges' | 'battlepass' | 'profile';
 const modes: Array<{ id: GameMode; name: string; detail: string }> = [
   { id: 'solo', name: 'SOLO', detail: '8 jogadores · cada um por si' },
   { id: 'duo', name: 'DUO', detail: '4 duplas · sem fogo amigo' },
@@ -41,9 +41,11 @@ export default function Lobby({ client, user, connected, online, players, rooms,
     if (tab === 'ranking') api<{ leaderboard: LeaderboardEntry[] }>('/api/leaderboard').then((response) => setLeaderboard(response.leaderboard)).catch((error) => setMessage(error.message));
     if (tab === 'history') api<{ history: HistoryEntry[] }>('/api/history').then((response) => setHistory(response.history)).catch((error) => setMessage(error.message));
     if (tab === 'challenges') api<{ challenges: Challenge[] }>('/api/challenges').then((response) => setChallenges(response.challenges)).catch((error) => setMessage(error.message));
+    if (tab === 'battlepass') api<{ battlePass: BattlePass }>('/api/battlepass').then((response) => setBattlePass(response.battlePass)).catch((error) => setMessage(error.message));
   }, [tab]);
 
   const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [battlePass, setBattlePass] = useState<BattlePass | null>(null);
 
   const copyInvite = async () => {
     if (!room) return;
@@ -78,6 +80,8 @@ export default function Lobby({ client, user, connected, online, players, rooms,
       <button aria-pressed={tab === 'ranking'} onClick={() => setTab('ranking')}>Ranking</button>
       <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>Histórico</button>
       <button aria-pressed={tab === 'challenges'} onClick={() => setTab('challenges')}>Desafios</button>
+      <button aria-pressed={tab === 'challenges'} onClick={() => setTab('challenges')}>Desafios</button>
+      <button aria-pressed={tab === 'battlepass'} onClick={() => setTab('battlepass')}>Passe de Batalha</button>
       <button aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Cofre & perfil</button>
     </nav>
     <main className="lobby-content">
@@ -127,6 +131,7 @@ export default function Lobby({ client, user, connected, online, players, rooms,
       {tab === 'ranking' && <section className="panel data-panel"><p className="eyebrow">CLASSIFICAÇÃO GLOBAL</p><h1>Os melhores da arena</h1><p>Somente partidas rápidas validadas pelo servidor alteram os Pontos de Ranking.</p><div className="table-wrap"><table><thead><tr><th>#</th><th>Jogador</th><th>PR</th><th>Vitórias</th><th>Eliminações</th><th>Partidas</th></tr></thead><tbody>{leaderboard.map((entry, index) => <tr key={entry.publicId}><td>{index + 1}</td><td><b>{entry.name}</b><small>{entry.publicId}</small></td><td>{entry.rp}</td><td>{entry.wins}</td><td>{entry.kills}</td><td>{entry.matches}</td></tr>)}</tbody></table>{!leaderboard.length && <p className="empty-state">O ranking aparecerá após as primeiras partidas.</p>}</div></section>}
       {tab === 'history' && <section className="panel data-panel"><p className="eyebrow">SEU HISTÓRICO</p><h1>Partidas recentes</h1><div className="history-list">{history.map((entry) => <article key={entry.matchId}><span className={entry.won ? 'victory' : ''}>#{entry.placement}</span><div><b>{entry.won ? 'Vitória' : 'Partida encerrada'} · {modeName(entry.mode)}</b><small>{new Date(entry.endedAt).toLocaleString('pt-BR')} · {entry.ranked ? 'Ranqueada' : 'Personalizada'}</small></div><span>{entry.kills} elim.</span><span>{entry.damage} dano</span>{entry.ranked && <span>{entry.rpDelta >= 0 ? '+' : ''}{entry.rpDelta} PR</span>}</article>)}{!history.length && <p className="empty-state">Você ainda não concluiu uma partida online.</p>}</div></section>}
       {tab === 'challenges' && <section className="panel data-panel"><p className="eyebrow">DESAFIOS ATIVOS</p><h1>Desafios diários e semanais</h1><p>Complete desafios para ganhar RP e XP. Novos desafios todos os dias!</p><div className="challenge-list">{challenges.map((challenge) => <article key={challenge.id} className={`challenge-card ${challenge.completed ? 'completed' : ''}`}><div className="challenge-info"><b>{challenge.name}</b><small>{challenge.description}</small><span className="challenge-progress">{challenge.progress}/{challenge.target}</span></div><div className="challenge-reward"><span>+{challenge.rewardRp} RP</span><span>+{challenge.rewardXp} XP</span></div>{challenge.completed && <span className="challenge-badge">✓ Completo</span>}</article>)}{!challenges.length && <p className="empty-state">Nenhum desafio disponível no momento.</p>}</div></section>}
+      {tab === 'battlepass' && <section className="panel data-panel"><p className="eyebrow">PASSE DE BATALHA · TEMPORADA {battlePass?.season ?? 'S1'}</p><h1>Progressão do passe</h1><p>Ganhe XP jogando partidas e desbloqueie recompensas exclusivas.</p><div className="battlepass-info"><span>Nível {battlePass?.currentLevel ?? 1}</span><span>{battlePass?.currentXp ?? 0} XP</span><span>{battlePass?.premiumUnlocked ? 'Premium' : 'Gratuito'}</span></div><div className="battlepass-tiers">{Array.from({ length: 10 }, (_, i) => i + 1).map((level) => <article key={level} className={`battlepass-tier ${level <= (battlePass?.currentLevel ?? 1) ? 'unlocked' : ''}`}><span>Nível {level}</span><small>{level % 2 === 0 ? 'RP +' : 'XP +'}</small></article>)}</div></section>}
       {tab === 'profile' && <div className="profile-layout"><section className="panel profile-preview"><p className="eyebrow">SEU PERSONAGEM</p><VoxelCharacter skin={user.skin} large /><h1>{user.name}</h1><p>{user.publicId}</p><div className="profile-numbers"><span><b>{user.stats.matches}</b> partidas</span><span><b>{user.stats.wins}</b> vitórias</span><span><b>{user.stats.kills}</b> eliminações</span><span><b>{Math.round(user.stats.damage)}</b> dano</span></div><div className="profile-numbers" style={{ marginTop: '0.5rem' }}><span><b>Nível {user.stats.level ?? 1}</b></span><span><b>{user.stats.xp ?? 0}</b> XP</span></div><div className="xp-bar"><i style={{ width: `${((user.stats.xp ?? 0) % 1000) / 10}%` }} /></div></section><section className="panel profile-settings"><p className="eyebrow">COFRE & PERFIL</p><h2>Personalização</h2><p>As skins são apenas visuais e não alteram os atributos das armas.</p><div className="skin-grid">{SKINS.map((skin) => <button key={skin} aria-pressed={user.skin === skin} onClick={() => equip(skin)}><i className={`skin-preview ${skin}`} /><b>{skinNames[skin]}</b><small>{user.skin === skin ? 'Equipada' : 'Disponível'}</small></button>)}</div><form onSubmit={saveProfile}><label>Nome de jogador<input value={profileName} onChange={(event) => setProfileName(event.target.value)} minLength={2} maxLength={24} required /></label><button className="button primary">Salvar nome</button></form><button className="button ghost" onClick={onLogout}>Sair da conta</button></section></div>}
     </main>
     {message && <button className="inline-notice" onClick={() => setMessage('')}>{message} <span>×</span></button>}

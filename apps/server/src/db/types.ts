@@ -33,6 +33,14 @@ export interface ChallengeRecord {
   expiresAt: number;
 }
 
+export interface BattlePassRecord {
+  userId: string;
+  season: string;
+  currentLevel: number;
+  currentXp: number;
+  premiumUnlocked: boolean;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -48,6 +56,8 @@ export interface Database {
   getLeaderboard(limit?: number): Promise<LeaderboardEntry[]>;
   getChallenges(userId: string): Promise<ChallengeRecord[]>;
   updateChallengeProgress(userId: string, challengeId: string, progress: number, completed: boolean): Promise<void>;
+  getBattlePass(userId: string): Promise<BattlePassRecord>;
+  updateBattlePass(userId: string, currentLevel: number, currentXp: number, premiumUnlocked: boolean): Promise<void>;
   close(): Promise<void>;
 }
 
