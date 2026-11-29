@@ -4,7 +4,7 @@ import {
   SNAPSHOT_RATE, TICK_RATE, WEAPONS, clamp, directionFromAngles, finite, moveWithCollisions,
   mulberry32, rayBox, teamSize, zoneAt,
   type ActiveWeapon, type BuildSnapshot, type GunId, type LootSnapshot, type MapObstacle,
-  type MatchResult, type MatchSnapshot, type MatchStart, type PlayerSnapshot, type ShotEvent, type SkinId, type Vec3,
+  type MatchResult, type MatchSnapshot, type MatchStart, type PlayerSnapshot, type ShotEvent, type SkinId, type Vec3, type ZoneSnapshot,
 } from '@gog/shared';
 import type { Room } from './rooms.js';
 
@@ -353,8 +353,86 @@ export class Match {
     }
   }
 
+  private lastSnapshot: MatchSnapshot | null = null;
+
   snapshot(now = Date.now()): MatchSnapshot {
-    return { tick: this.tickCount, serverTime: now, elapsed: this.elapsed, players: this.playerSnapshots(), zone: zoneAt(this.elapsed, this.room.mode), loot: this.loot.map(({ amount: _amount, ...item }) => ({ ...item })), builds: [...this.builds.values()].map((build) => ({ ...build })) };
+    const current: MatchSnapshot = { tick: this.tickCount, serverTime: now, elapsed: this.elapsed, players: this.playerSnapshots(), zone: zoneAt(this.elapsed, this.room.mode), loot: this.loot.map(({ amount: _amount, ...item }) => ({ ...item })), builds: [...this.builds.values()].map((build) => ({ ...build })), delta: false };
+
+    // Delta compression: se temos um snapshot anterior, enviar apenas diferenças
+    if (this.lastSnapshot && this.lastSnapshot.tick === current.tick - 1) {
+      const delta: MatchSnapshot = {
+        tick: current.tick,
+        serverTime: current.serverTime,
+        elapsed: current.elapsed,
+        players: this.computePlayerDeltas(this.lastSnapshot.players, current.players),
+        zone: this.computeZoneDelta(this.lastSnapshot.zone, current.zone),
+        loot: this.computeLootDeltas(this.lastSnapshot.loot, current.loot),
+        builds: this.computeBuildDeltas(this.lastSnapshot.builds, current.builds),
+        delta: true,
+      };
+      this.lastSnapshot = current;
+      return delta;
+    }
+
+    this.lastSnapshot = current;
+    return current;
+  }
+
+  private computePlayerDeltas(previous: PlayerSnapshot[], current: PlayerSnapshot[]): PlayerSnapshot[] {
+    const deltas: PlayerSnapshot[] = [];
+    const prevMap = new Map(previous.map((p) => [p.id, p]));
+    for (const curr of current) {
+      const prev = prevMap.get(curr.id);
+      if (!prev) {
+        deltas.push(curr); // Novo jogador
+        continue;
+      }
+      const changed: Partial<PlayerSnapshot> = {};
+      let hasChanges = false;
+      if (prev.x !== curr.x || prev.y !== curr.y || prev.z !== curr.z) { changed.x = curr.x; changed.y = curr.y; changed.z = curr.z; hasChanges = true; }
+      if (prev.yaw !== curr.yaw || prev.pitch !== curr.pitch) { changed.yaw = curr.yaw; changed.pitch = curr.pitch; hasChanges = true; }
+      if (prev.hp !== curr.hp) { changed.hp = curr.hp; hasChanges = true; }
+      if (prev.alive !== curr.alive) { changed.alive = curr.alive; hasChanges = true; }
+      if (prev.ammo !== curr.ammo || prev.reserve !== curr.reserve) { changed.ammo = curr.ammo; changed.reserve = curr.reserve; hasChanges = true; }
+      if (prev.kills !== curr.kills) { changed.kills = curr.kills; hasChanges = true; }
+      if (prev.activeWeapon !== curr.activeWeapon) { changed.activeWeapon = curr.activeWeapon; hasChanges = true; }
+      if (prev.downed !== curr.downed) { changed.downed = curr.downed; hasChanges = true; }
+      if (hasChanges) {
+        deltas.push({ ...curr, ...changed, id: curr.id });
+      }
+    }
+    return deltas;
+  }
+
+  private computeZoneDelta(previous: ZoneSnapshot, current: ZoneSnapshot): ZoneSnapshot {
+    if (previous.radius === current.radius && previous.phase === current.phase && previous.timeLeft === current.timeLeft) {
+      return current; // Sem mudanças
+    }
+    return current; // Mudou, retorna completo (pequeno)
+  }
+
+  private computeLootDeltas(previous: LootSnapshot[], current: LootSnapshot[]): LootSnapshot[] {
+    const deltas: LootSnapshot[] = [];
+    const prevMap = new Map(previous.map((l) => [l.id, l]));
+    for (const curr of current) {
+      const prev = prevMap.get(curr.id);
+      if (!prev || prev.active !== curr.active) {
+        deltas.push(curr);
+      }
+    }
+    return deltas;
+  }
+
+  private computeBuildDeltas(previous: BuildSnapshot[], current: BuildSnapshot[]): BuildSnapshot[] {
+    const deltas: BuildSnapshot[] = [];
+    const prevMap = new Map(previous.map((b) => [b.id, b]));
+    for (const curr of current) {
+      const prev = prevMap.get(curr.id);
+      if (!prev || prev.hp !== curr.hp) {
+        deltas.push(curr);
+      }
+    }
+    return deltas;
   }
 
   close(): void {

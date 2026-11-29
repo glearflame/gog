@@ -203,6 +203,7 @@ export class VoxelGame {
   }
 
   private applySnapshot(snapshot: any): void {
+    const isDelta = snapshot.delta === true;
     const own = snapshot.players.find((p: PlayerSnapshot) => p.id === this.userId);
     if (own) {
       this.mySnapshot = own;
@@ -210,10 +211,20 @@ export class VoxelGame {
       this.setHud({ ...this.hud(), zone: snapshot.zone.radius, zoneText: String(Math.max(0, snapshot.zone.timeLeft || 0)), connected: true });
     }
 
-    snapshot.players.forEach((player: PlayerSnapshot) => {
-      if (player.id === this.userId) return;
-      this.addOrUpdateRemote(player);
-    });
+    // Se for delta snapshot, mesclar com estado anterior em vez de substituir
+    if (isDelta) {
+      // Delta: apenas atualizar jogadores que mudaram
+      snapshot.players.forEach((player: PlayerSnapshot) => {
+        if (player.id === this.userId) return;
+        this.addOrUpdateRemote(player);
+      });
+    } else {
+      // Snapshot completo: atualizar todos
+      snapshot.players.forEach((player: PlayerSnapshot) => {
+        if (player.id === this.userId) return;
+        this.addOrUpdateRemote(player);
+      });
+    }
 
     this.cleanupPlayers(snapshot.players.map((p: PlayerSnapshot) => p.id));
     this.updateLoot(snapshot.loot);

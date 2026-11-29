@@ -88,9 +88,9 @@ export interface PlayerSnapshot {
   crouched: boolean;
   kills: number;
   inputSeq: number;
-  spectator?: boolean;
-  downed?: boolean;
-  rarity?: WeaponRarity;
+  spectator: boolean | undefined;
+  downed: boolean | undefined;
+  rarity: WeaponRarity | undefined;
 }
 
 export interface ZoneSnapshot {
@@ -142,6 +142,7 @@ export interface MatchSnapshot {
   zone: ZoneSnapshot;
   loot: LootSnapshot[];
   builds: BuildSnapshot[];
+  delta: boolean | undefined;
 }
 
 export interface ShotEvent {
