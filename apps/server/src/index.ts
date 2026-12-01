@@ -20,6 +20,38 @@ const db = await createDatabase();
 const auth = new AuthService(db);
 const hub = new NetworkHub(db, auth);
 
+// Sistema de alertas: monitora servidor e envia alertas quando algo der errado
+const alerts = {
+  highLatency: false,
+  serverDown: false,
+  highMemory: false,
+};
+
+// Sistema de alertas: monitora latência do servidor
+setInterval(() => {
+  const memUsage = process.memoryUsage();
+  const memoryMb = memUsage.rss / 1024 / 1024;
+  if (memoryMb > 500 && !alerts.highMemory) {
+    alerts.highMemory = true;
+    console.warn(`[ALERT] Alto uso de memória: ${Math.round(memoryMb)}MB`);
+  }
+}, 60_000).unref();
+
+// Sistema de alertas: monitora latência do servidor
+setInterval(() => {
+  const start = Date.now();
+  // Simula uma operação para medir latência
+  setImmediate(() => {
+    const latency = Date.now() - start;
+    if (latency > 100 && !alerts.highLatency) {
+      alerts.highLatency = true;
+      console.warn(`[ALERT] Alta latência detectada: ${latency}ms`);
+    } else if (latency < 50) {
+      alerts.highLatency = false;
+    }
+  });
+}, 10_000).unref();
+
 await app.register(fastifyCookie);
 
 // Cabeçalhos de segurança em todas as respostas
