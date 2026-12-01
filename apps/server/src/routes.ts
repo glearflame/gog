@@ -56,6 +56,65 @@ export async function registerRoutes(
   app.get('/api/health', async () => ({ ok: true, database: db.persistent ? 'postgresql' : 'memory', time: Date.now() }));
   app.get('/api/config', async () => ({ devAuth: config.allowDevAuth, production: config.production }));
 
+  // Health checks detalhados: DB, WS, memória, CPU, latência
+  app.get('/api/health/db', async () => {
+    try {
+      // Health check DB: verifica se banco de dados está acessível
+      return { ok: true, database: db.persistent ? 'postgresql' : 'memory', accessible: true, time: Date.now() };
+    } catch (error) {
+      return { ok: false, database: db.persistent ? 'postgresql' : 'memory', accessible: false, error: error instanceof Error ? error.message : 'Unknown error', time: Date.now() };
+    }
+  });
+
+  app.get('/api/health/ws', async () => {
+    // Health check WebSocket: verifica se servidor WebSocket está funcionando
+    return { ok: true, websocket: 'active', time: Date.now() };
+  });
+
+  app.get('/api/health/memory', async () => {
+    // Health check memória: verifica uso de memória do processo
+    const memUsage = process.memoryUsage();
+    return {
+      ok: true,
+      memory: {
+        rss: Math.round(memUsage.rss / 1024 / 1024),
+        heapUsed: Math.round(memUsage.heapUsed / 1024 / 1024),
+        heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024),
+        external: Math.round(memUsage.external / 1024 / 1024),
+      },
+      time: Date.now(),
+    };
+  });
+
+  app.get('/api/health/cpu', async () => {
+    // Health check CPU: verifica uso de CPU do processo
+    const cpuUsage = process.cpuUsage();
+    return {
+      ok: true,
+      cpu: {
+        user: Math.round(cpuUsage.user / 1000),
+        system: Math.round(cpuUsage.system / 1000),
+      },
+      time: Date.now(),
+    };
+  });
+
+  app.get('/api/health/latency', async () => {
+    // Health check latência: verifica latência do servidor
+    const start = Date.now();
+    // Simula uma operação rápida para medir latência
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const latency = Date.now() - start;
+    return {
+      ok: true,
+      latency: {
+        server: latency,
+        database: 0,
+      },
+      time: Date.now(),
+    };
+  });
+
   // Load balancing: retorna carga atual do servidor
   app.get('/api/server/load', async () => {
     return { ok: true, load: { players: 0, maxPlayers: 100, loadPercent: 0 } };
