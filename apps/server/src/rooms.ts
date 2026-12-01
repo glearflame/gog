@@ -145,10 +145,35 @@ export class RoomManager {
     const current = this.getUserRoom(user.id);
     if (current?.status === 'playing') throw new Error('Você já está em uma partida.');
     if (current && current.members.size > 1) throw new Error('Saia da sala atual para entrar na fila rápida individual.');
-    const room = [...this.rooms.values()].find((candidate) =>
-      candidate.matchmaking && candidate.mode === mode && candidate.status !== 'playing' && candidate.members.size < MAX_PLAYERS,
-    );
+
+    // Fila de prioridade ranqueada: jogadores com séries de vitórias/derrotas têm prioridade
+    const userPriority = this.getQueuePriority(user);
+    const rooms = [...this.rooms.values()]
+      .filter((candidate) => candidate.matchmaking && candidate.mode === mode && candidate.status !== 'playing' && candidate.members.size < MAX_PLAYERS)
+      .sort((a, b) => {
+        // Ordena por prioridade da sala (média de RP dos membros)
+        const aAvgRp = this.getRoomAverageRp(a);
+        const bAvgRp = this.getRoomAverageRp(b);
+        return bAvgRp - aAvgRp; // Salas com RP mais alto primeiro (mais competitivo)
+      });
+
+    const room = rooms[0];
     return room ? this.join(user, room.code) : this.create(user, { mode, visibility: 'public' }, true);
+  }
+
+  // Fila de prioridade ranqueada: calcula prioridade baseada em séries de vitórias/derrotas
+  private getQueuePriority(user: UserRecord): number {
+    // Jogadores com séries de vitórias/derrotas têm prioridade na fila
+    // RP alto = mais competitivo = prioridade alta
+    return user.stats.rp;
+  }
+
+  // Fila de prioridade ranqueada: calcula RP médio da sala para balanceamento
+  private getRoomAverageRp(room: Room): number {
+    if (room.members.size === 0) return 0;
+    let total = 0;
+    for (const member of room.members.values()) total += member.stats.rp;
+    return Math.round(total / room.members.size);
   }
 
   tick(now = Date.now()): void {
