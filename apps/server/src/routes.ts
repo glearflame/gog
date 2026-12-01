@@ -286,4 +286,13 @@ export async function registerRoutes(
   app.get('/api/event', async () => {
     return { event: await db.getActiveEvent() };
   });
+
+  // Replay de partidas: retorna momentos de replay de uma partida
+  app.get('/api/replay/:matchId', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const matchId = (request.params as { matchId: string }).matchId;
+    const moments = await db.getReplay(matchId);
+    return { ok: true, matchId, moments };
+  });
 }

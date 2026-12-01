@@ -63,6 +63,18 @@ export interface SeasonalEventRecord {
   };
 }
 
+// Replay de partidas: momento-chave da partida para replay
+export interface ReplayMomentRecord {
+  id: string;
+  matchId: string;
+  at: number;
+  type: 'kill' | 'death' | 'zone' | 'loot' | 'build' | 'win';
+  playerId: string;
+  playerName: string;
+  details: string;
+  position: { x: number; y: number; z: number };
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -84,6 +96,8 @@ export interface Database {
   createBackup(): Promise<string>;
   listBackups(): Promise<Array<{ id: string; createdAt: string; size: number }>>;
   restoreBackup(backupId: string): Promise<boolean>;
+  getReplay(matchId: string): Promise<ReplayMomentRecord[]>;
+  saveReplayMoment(moment: ReplayMomentRecord): Promise<void>;
   close(): Promise<void>;
 }
 

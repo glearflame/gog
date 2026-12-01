@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, SeasonalEventRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, ReplayMomentRecord, SeasonalEventRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -371,6 +371,27 @@ export class PostgresDatabase implements Database {
       console.error('Falha ao restaurar backup:', error);
       return false;
     }
+  }
+
+  async getReplay(matchId: string): Promise<ReplayMomentRecord[]> {
+    const result = await this.pool.query(
+      'SELECT * FROM replay_moments WHERE match_id=$1 ORDER BY at ASC',
+      [matchId],
+    );
+    return result.rows.map((row) => ({
+      id: String(row.id), matchId: String(row.match_id), at: Number(row.at),
+      type: String(row.type) as ReplayMomentRecord['type'], playerId: String(row.player_id),
+      playerName: String(row.player_name), details: String(row.details),
+      position: row.position as ReplayMomentRecord['position'],
+    }));
+  }
+
+  async saveReplayMoment(moment: ReplayMomentRecord): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO replay_moments (id,match_id,at,type,player_id,player_name,details,position)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [moment.id, moment.matchId, moment.at, moment.type, moment.playerId, moment.playerName, moment.details, moment.position],
+    );
   }
 
   async close(): Promise<void> { await this.pool.end(); }

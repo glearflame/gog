@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type SeasonalEventRecord, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -233,6 +233,18 @@ export class MemoryDatabase implements Database {
 
   async restoreBackup(backupId: string): Promise<boolean> {
     return true;
+  }
+
+  private replayMoments = new Map<string, ReplayMomentRecord[]>();
+
+  async getReplay(matchId: string): Promise<ReplayMomentRecord[]> {
+    return this.replayMoments.get(matchId) ?? [];
+  }
+
+  async saveReplayMoment(moment: ReplayMomentRecord): Promise<void> {
+    const moments = this.replayMoments.get(moment.matchId) ?? [];
+    moments.push(moment);
+    this.replayMoments.set(moment.matchId, moments);
   }
 
   async close(): Promise<void> {}

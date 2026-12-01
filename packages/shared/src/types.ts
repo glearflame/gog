@@ -176,6 +176,27 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Replay de partidas: assistir aos melhores momentos da última partida
+export interface MatchReplay {
+  matchId: string;
+  roomCode: string;
+  mode: GameMode;
+  startedAt: number;
+  endedAt: number;
+  duration: number;
+  keyMoments: ReplayMoment[];
+}
+
+// Replay de partidas: momento-chave da partida (kill, vitória, zona, etc)
+export interface ReplayMoment {
+  at: number;
+  type: 'kill' | 'death' | 'zone' | 'loot' | 'build' | 'win';
+  playerId: string;
+  playerName: string;
+  details: string;
+  position: { x: number; y: number; z: number };
+}
+
 export interface HistoryEntry {
   matchId: string;
   mode: GameMode;

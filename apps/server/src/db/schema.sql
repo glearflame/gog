@@ -100,6 +100,19 @@ CREATE TABLE IF NOT EXISTS seasonal_events (
 );
 CREATE INDEX IF NOT EXISTS seasonal_events_active_idx ON seasonal_events(active, starts_at, ends_at);
 
+CREATE TABLE IF NOT EXISTS replay_moments (
+  id varchar(255) PRIMARY KEY,
+  match_id uuid NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  at bigint NOT NULL,
+  type varchar(20) NOT NULL,
+  player_id uuid NOT NULL,
+  player_name varchar(24) NOT NULL,
+  details text NOT NULL,
+  position jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS replay_moments_match_idx ON replay_moments(match_id, at ASC);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -109,5 +122,6 @@ ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;
 ALTER TABLE challenges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE battle_pass ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seasonal_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE replay_moments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;
