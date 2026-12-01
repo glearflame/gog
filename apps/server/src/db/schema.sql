@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE INDEX IF NOT EXISTS users_leaderboard_idx ON users(rp DESC, wins DESC, kills DESC);
+CREATE INDEX IF NOT EXISTS users_xp_idx ON users(xp DESC, level DESC);
+CREATE INDEX IF NOT EXISTS users_email_idx ON users(email);
 
 CREATE TABLE IF NOT EXISTS sessions (
   id uuid PRIMARY KEY,
@@ -38,6 +40,7 @@ CREATE TABLE IF NOT EXISTS matches (
   ended_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS matches_ended_idx ON matches(ended_at DESC);
+CREATE INDEX IF NOT EXISTS matches_mode_ranked_idx ON matches(mode, ranked, ended_at DESC);
 
 CREATE TABLE IF NOT EXISTS match_players (
   match_id uuid NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
@@ -52,6 +55,7 @@ CREATE TABLE IF NOT EXISTS match_players (
   PRIMARY KEY (match_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS match_players_user_idx ON match_players(user_id, match_id);
+CREATE INDEX IF NOT EXISTS match_players_placement_idx ON match_players(user_id, placement, kills DESC);
 
 CREATE TABLE IF NOT EXISTS challenges (
   id varchar(255) PRIMARY KEY,
