@@ -35,8 +35,85 @@ export class PostgresDatabase implements Database {
   }
 
   async migrate(): Promise<void> {
-    const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
-    await this.pool.query(schema);
+    // Migrações automáticas: verifica versão atual do schema e aplica migrações incrementais
+    const currentVersion = await this.getSchemaVersion();
+    const targetVersion = 3; // Versão atual do schema (xp, challenges, battle_pass, seasonal_events)
+
+    if (currentVersion < 1) {
+      // Versão 1: schema inicial
+      const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
+      await this.pool.query(schema);
+      await this.setSchemaVersion(1);
+    }
+
+    if (currentVersion < 2) {
+      // Versão 2: adiciona xp e level ao users
+      await this.pool.query(`
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS level integer NOT NULL DEFAULT 1;
+      `);
+      await this.setSchemaVersion(2);
+    }
+
+    if (currentVersion < 3) {
+      // Versão 3: adiciona challenges, battle_pass e seasonal_events
+      await this.pool.query(`
+        CREATE TABLE IF NOT EXISTS challenges (
+          id varchar(255) PRIMARY KEY,
+          user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          name varchar(100) NOT NULL,
+          description text NOT NULL,
+          type varchar(20) NOT NULL,
+          target integer NOT NULL,
+          progress integer NOT NULL DEFAULT 0,
+          reward_rp integer NOT NULL,
+          reward_xp integer NOT NULL,
+          period varchar(10) NOT NULL,
+          completed boolean NOT NULL DEFAULT false,
+          expires_at bigint NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE TABLE IF NOT EXISTS battle_pass (
+          user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          season varchar(10) NOT NULL,
+          current_level integer NOT NULL DEFAULT 1,
+          current_xp integer NOT NULL DEFAULT 0,
+          premium_unlocked boolean NOT NULL DEFAULT false,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE TABLE IF NOT EXISTS seasonal_events (
+          id varchar(255) PRIMARY KEY,
+          name varchar(100) NOT NULL,
+          description text NOT NULL,
+          theme varchar(50) NOT NULL,
+          active boolean NOT NULL DEFAULT true,
+          starts_at timestamptz NOT NULL,
+          ends_at timestamptz NOT NULL,
+          rules jsonb NOT NULL DEFAULT '{}',
+          rewards jsonb NOT NULL DEFAULT '{}',
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+      `);
+      await this.setSchemaVersion(3);
+    }
+  }
+
+  // Migrações automáticas: retorna versão atual do schema
+  private async getSchemaVersion(): Promise<number> {
+    try {
+      const result = await this.pool.query('SELECT version FROM schema_version LIMIT 1');
+      return result.rows.length > 0 ? Number(result.rows[0].version) : 0;
+    } catch {
+      // Tabela schema_version não existe, cria com versão 0
+      await this.pool.query('CREATE TABLE IF NOT EXISTS schema_version (version integer NOT NULL DEFAULT 0)');
+      return 0;
+    }
+  }
+
+  // Migrações automáticas: define versão do schema
+  private async setSchemaVersion(version: number): Promise<void> {
+    await this.pool.query('DELETE FROM schema_version');
+    await this.pool.query('INSERT INTO schema_version (version) VALUES ($1)', [version]);
   }
 
   async findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord> {
