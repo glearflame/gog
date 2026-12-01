@@ -117,14 +117,26 @@ export class MemoryDatabase implements Database {
     return entries.sort((a, b) => b.endedAt - a.endedAt).slice(0, limit);
   }
 
+  // Cache de leaderboard: armazena resultado por 30 segundos para reduzir carga
+  private leaderboardCache: { data: LeaderboardEntry[]; expiresAt: number } | null = null;
+
   async getLeaderboard(limit = 50): Promise<LeaderboardEntry[]> {
-    return [...this.users.values()]
+    const now = Date.now();
+    if (this.leaderboardCache && this.leaderboardCache.expiresAt > now) {
+      return this.leaderboardCache.data.slice(0, limit);
+    }
+
+    const data = [...this.users.values()]
       .sort((a, b) => b.stats.rp - a.stats.rp || b.stats.wins - a.stats.wins || b.stats.kills - a.stats.kills)
       .slice(0, limit)
       .map((user) => ({
         publicId: user.publicId, name: user.name, avatarUrl: user.avatarUrl,
         rp: user.stats.rp, wins: user.stats.wins, kills: user.stats.kills, matches: user.stats.matches,
       }));
+
+    // Cache por 30 segundos
+    this.leaderboardCache = { data, expiresAt: now + 30_000 };
+    return data;
   }
 
   private challenges = new Map<string, ChallengeRecord[]>();

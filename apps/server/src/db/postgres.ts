@@ -227,14 +227,26 @@ export class PostgresDatabase implements Database {
     }));
   }
 
+  // Cache de leaderboard: armazena resultado por 30 segundos para reduzir carga no Postgres
+  private leaderboardCache: { data: LeaderboardEntry[]; expiresAt: number } | null = null;
+
   async getLeaderboard(limit = 50): Promise<LeaderboardEntry[]> {
+    const now = Date.now();
+    if (this.leaderboardCache && this.leaderboardCache.expiresAt > now) {
+      return this.leaderboardCache.data.slice(0, limit);
+    }
+
     const result = await this.pool.query(
       'SELECT public_id,name,avatar_url,rp,wins,kills,matches FROM users ORDER BY rp DESC,wins DESC,kills DESC LIMIT $1', [limit],
     );
-    return result.rows.map((row) => ({
+    const data = result.rows.map((row) => ({
       publicId: String(row.public_id), name: String(row.name), avatarUrl: String(row.avatar_url),
       rp: Number(row.rp), wins: Number(row.wins), kills: Number(row.kills), matches: Number(row.matches),
     }));
+
+    // Cache por 30 segundos
+    this.leaderboardCache = { data, expiresAt: now + 30_000 };
+    return data;
   }
 
   async getChallenges(userId: string): Promise<ChallengeRecord[]> {
