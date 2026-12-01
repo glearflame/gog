@@ -5,6 +5,44 @@ export type SkinId = 'scout' | 'forest' | 'ocean' | 'ember';
 export type GunId = 'carbine' | 'shotgun' | 'smg' | 'sniper';
 export type ActiveWeapon = 'fists' | GunId;
 
+// Skins personalizáveis por equipamento: diferentes visuais para armas, personagem, construções
+export interface EquipmentSkin {
+  id: string;
+  name: string;
+  category: 'weapon' | 'character' | 'building' | 'emote';
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
+  unlockedBy: 'default' | 'level' | 'challenge' | 'battlepass' | 'purchase';
+  requiredLevel?: number;
+  visual: {
+    primaryColor: number;
+    secondaryColor: number;
+    accentColor: number;
+    emissive?: boolean;
+  };
+}
+
+// Skins personalizáveis por equipamento: visual de arma
+export interface WeaponSkin {
+  gunId: GunId;
+  skinId: string;
+  name: string;
+  visual: EquipmentSkin['visual'];
+}
+
+// Skins personalizáveis por equipamento: visual de personagem
+export interface CharacterSkin {
+  skinId: SkinId;
+  name: string;
+  visual: EquipmentSkin['visual'];
+}
+
+// Skins personalizáveis por equipamento: visual de construção
+export interface BuildingSkin {
+  skinId: string;
+  name: string;
+  visual: EquipmentSkin['visual'];
+}
+
 export interface UserStats {
   matches: number;
   wins: number;

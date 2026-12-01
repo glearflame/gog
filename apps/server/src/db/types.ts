@@ -75,6 +75,16 @@ export interface ReplayMomentRecord {
   position: { x: number; y: number; z: number };
 }
 
+// Skins personalizáveis por equipamento: visual de equipamento do usuário
+export interface EquipmentSkinRecord {
+  id: string;
+  userId: string;
+  category: 'weapon' | 'character' | 'building' | 'emote';
+  skinId: string;
+  equipped: boolean;
+  unlockedAt: number;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -98,6 +108,8 @@ export interface Database {
   restoreBackup(backupId: string): Promise<boolean>;
   getReplay(matchId: string): Promise<ReplayMomentRecord[]>;
   saveReplayMoment(moment: ReplayMomentRecord): Promise<void>;
+  getUserSkins(userId: string): Promise<EquipmentSkinRecord[]>;
+  equipSkin(userId: string, skinId: string, category: EquipmentSkinRecord['category']): Promise<void>;
   close(): Promise<void>;
 }
 

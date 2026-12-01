@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -245,6 +245,31 @@ export class MemoryDatabase implements Database {
     const moments = this.replayMoments.get(moment.matchId) ?? [];
     moments.push(moment);
     this.replayMoments.set(moment.matchId, moments);
+  }
+
+  private userSkins = new Map<string, EquipmentSkinRecord[]>();
+
+  async getUserSkins(userId: string): Promise<EquipmentSkinRecord[]> {
+    return this.userSkins.get(userId) ?? [];
+  }
+
+  async equipSkin(userId: string, skinId: string, category: EquipmentSkinRecord['category']): Promise<void> {
+    const skins = this.userSkins.get(userId) ?? [];
+    // Desequipa todas as skins da mesma categoria
+    for (const skin of skins) {
+      if (skin.category === category) skin.equipped = false;
+    }
+    // Equipa a nova skin
+    const newSkin: EquipmentSkinRecord = {
+      id: `${userId}-${category}-${skinId}`,
+      userId,
+      category,
+      skinId,
+      equipped: true,
+      unlockedAt: Date.now(),
+    };
+    skins.push(newSkin);
+    this.userSkins.set(userId, skins);
   }
 
   async close(): Promise<void> {}

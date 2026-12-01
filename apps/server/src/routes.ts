@@ -295,4 +295,22 @@ export async function registerRoutes(
     const moments = await db.getReplay(matchId);
     return { ok: true, matchId, moments };
   });
+
+  // Skins personalizáveis por equipamento: retorna skins do usuário
+  app.get('/api/skins', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const skins = await db.getUserSkins(user.id);
+    return { ok: true, skins };
+  });
+
+  // Skins personalizáveis por equipamento: equipa uma skin
+  app.post('/api/skins/equip', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { skinId?: string; category?: 'weapon' | 'character' | 'building' | 'emote' };
+    if (!body.skinId || !body.category) return reply.code(400).send({ error: 'Skin ID e categoria são obrigatórios.' });
+    await db.equipSkin(user.id, body.skinId, body.category);
+    return { ok: true };
+  });
 }

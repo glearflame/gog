@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, ReplayMomentRecord, SeasonalEventRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, ReplayMomentRecord, SeasonalEventRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -391,6 +391,32 @@ export class PostgresDatabase implements Database {
       `INSERT INTO replay_moments (id,match_id,at,type,player_id,player_name,details,position)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [moment.id, moment.matchId, moment.at, moment.type, moment.playerId, moment.playerName, moment.details, moment.position],
+    );
+  }
+
+  async getUserSkins(userId: string): Promise<EquipmentSkinRecord[]> {
+    const result = await this.pool.query(
+      'SELECT * FROM equipment_skins WHERE user_id=$1',
+      [userId],
+    );
+    return result.rows.map((row) => ({
+      id: String(row.id), userId: String(row.user_id), category: String(row.category) as EquipmentSkinRecord['category'],
+      skinId: String(row.skin_id), equipped: Boolean(row.equipped), unlockedAt: Number(row.unlocked_at),
+    }));
+  }
+
+  async equipSkin(userId: string, skinId: string, category: EquipmentSkinRecord['category']): Promise<void> {
+    // Desequipa todas as skins da mesma categoria
+    await this.pool.query(
+      'UPDATE equipment_skins SET equipped=false WHERE user_id=$1 AND category=$2',
+      [userId, category],
+    );
+    // Equipa a nova skin
+    await this.pool.query(
+      `INSERT INTO equipment_skins (id,user_id,category,skin_id,equipped,unlocked_at)
+       VALUES ($1,$2,$3,$4,true,$5)
+       ON CONFLICT (id) DO UPDATE SET equipped=true`,
+      [`${userId}-${category}-${skinId}`, userId, category, skinId, Date.now()],
     );
   }
 
