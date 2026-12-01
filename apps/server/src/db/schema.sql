@@ -133,6 +133,19 @@ CREATE TABLE IF NOT EXISTS tutorials (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS trainings (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  bot_count integer NOT NULL DEFAULT 3,
+  difficulty varchar(10) NOT NULL DEFAULT 'medium',
+  map_size integer NOT NULL DEFAULT 160,
+  zone_enabled boolean NOT NULL DEFAULT true,
+  loot_enabled boolean NOT NULL DEFAULT true,
+  player_kills integer NOT NULL DEFAULT 0,
+  player_deaths integer NOT NULL DEFAULT 0,
+  started_at bigint NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -145,5 +158,6 @@ ALTER TABLE seasonal_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE replay_moments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE equipment_skins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tutorials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE trainings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

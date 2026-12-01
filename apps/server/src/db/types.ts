@@ -94,6 +94,19 @@ export interface TutorialRecord {
   completedAt: number | null;
 }
 
+// Modo treino offline com bots: configuração de treino offline do usuário
+export interface TrainingRecord {
+  userId: string;
+  botCount: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  mapSize: number;
+  zoneEnabled: boolean;
+  lootEnabled: boolean;
+  playerKills: number;
+  playerDeaths: number;
+  startedAt: number;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -121,6 +134,8 @@ export interface Database {
   equipSkin(userId: string, skinId: string, category: EquipmentSkinRecord['category']): Promise<void>;
   getTutorial(userId: string): Promise<TutorialRecord | null>;
   updateTutorial(userId: string, currentStep: number, completed: boolean): Promise<void>;
+  getTraining(userId: string): Promise<TrainingRecord | null>;
+  updateTraining(userId: string, config: Omit<TrainingRecord, 'userId' | 'startedAt'>): Promise<void>;
   close(): Promise<void>;
 }
 

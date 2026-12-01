@@ -214,6 +214,51 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Modo treino offline com bots: praticar contra IA sem precisar de conexão
+export interface BotConfig {
+  id: string;
+  name: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  skin: SkinId;
+  weapon: GunId | null;
+  position: { x: number; y: number; z: number };
+  behavior: {
+    moveSpeed: number;
+    reactionTime: number;
+    accuracy: number;
+    aggression: number;
+  };
+}
+
+// Modo treino offline com bots: bot com IA básica para treino
+export interface TrainingBot extends BotConfig {
+  hp: number;
+  alive: boolean;
+  targetId: string | null;
+  lastFire: number;
+  kills: number;
+  deaths: number;
+}
+
+// Modo treino offline com bots: configuração de treino offline
+export interface TrainingConfig {
+  botCount: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  mapSize: number;
+  zoneEnabled: boolean;
+  lootEnabled: boolean;
+}
+
+// Modo treino offline com bots: estado do treino offline
+export interface TrainingState {
+  config: TrainingConfig;
+  bots: TrainingBot[];
+  playerKills: number;
+  playerDeaths: number;
+  startedAt: number;
+  active: boolean;
+}
+
 // Tutorial interativo: passo a passo para novos jogadores
 export interface TutorialStep {
   id: number;

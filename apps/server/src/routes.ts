@@ -331,4 +331,30 @@ export async function registerRoutes(
     await db.updateTutorial(user.id, body.currentStep, body.completed ?? false);
     return { ok: true };
   });
+
+  // Modo treino offline com bots: retorna configuração de treino offline do usuário
+  app.get('/api/training', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const training = await db.getTraining(user.id);
+    return { ok: true, training };
+  });
+
+  // Modo treino offline com bots: inicia um treino offline
+  app.post('/api/training/start', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { botCount?: number; difficulty?: 'easy' | 'medium' | 'hard'; mapSize?: number; zoneEnabled?: boolean; lootEnabled?: boolean };
+    const config = {
+      botCount: body.botCount ?? 3,
+      difficulty: body.difficulty ?? 'medium',
+      mapSize: body.mapSize ?? 160,
+      zoneEnabled: body.zoneEnabled ?? true,
+      lootEnabled: body.lootEnabled ?? true,
+      playerKills: 0,
+      playerDeaths: 0,
+    };
+    await db.updateTraining(user.id, config);
+    return { ok: true, config };
+  });
 }

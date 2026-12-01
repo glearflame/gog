@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, ReplayMomentRecord, SeasonalEventRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -440,6 +440,29 @@ export class PostgresDatabase implements Database {
        VALUES ($1,$2,$3,$4,$5)
        ON CONFLICT (user_id) DO UPDATE SET current_step=$2, completed=$3, completed_at=$5`,
       [userId, currentStep, completed, Date.now(), completed ? Date.now() : null],
+    );
+  }
+
+  async getTraining(userId: string): Promise<TrainingRecord | null> {
+    const result = await this.pool.query(
+      'SELECT * FROM trainings WHERE user_id=$1',
+      [userId],
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0] as Row;
+    return {
+      userId: String(row.user_id), botCount: Number(row.bot_count), difficulty: String(row.difficulty) as TrainingRecord['difficulty'],
+      mapSize: Number(row.map_size), zoneEnabled: Boolean(row.zone_enabled), lootEnabled: Boolean(row.loot_enabled),
+      playerKills: Number(row.player_kills), playerDeaths: Number(row.player_deaths), startedAt: Number(row.started_at),
+    };
+  }
+
+  async updateTraining(userId: string, config: Omit<TrainingRecord, 'userId' | 'startedAt'>): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO trainings (user_id,bot_count,difficulty,map_size,zone_enabled,loot_enabled,player_kills,player_deaths,started_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ON CONFLICT (user_id) DO UPDATE SET bot_count=$2, difficulty=$3, map_size=$4, zone_enabled=$5, loot_enabled=$6, player_kills=$7, player_deaths=$8`,
+      [userId, config.botCount, config.difficulty, config.mapSize, config.zoneEnabled, config.lootEnabled, config.playerKills, config.playerDeaths, Date.now()],
     );
   }
 
