@@ -125,6 +125,33 @@ export async function registerRoutes(
     return { ok: true, server: null };
   });
 
+  // Métricas com Prometheus/Grafana: retorna métricas em formato Prometheus
+  app.get('/api/metrics/prometheus', async () => {
+    // Métricas com Prometheus/Grafana: formato Prometheus para monitoramento
+    const metrics = [
+      '# HELP gog_players_online Número de jogadores online',
+      '# TYPE gog_players_online gauge',
+      'gog_players_online 0',
+      '',
+      '# HELP gog_matches_active Número de partidas ativas',
+      '# TYPE gog_matches_active gauge',
+      'gog_matches_active 0',
+      '',
+      '# HELP gog_server_uptime_seconds Tempo de atividade do servidor em segundos',
+      '# TYPE gog_server_uptime_seconds counter',
+      `gog_server_uptime_seconds ${Math.floor(process.uptime())}`,
+      '',
+      '# HELP gog_memory_usage_bytes Uso de memória do servidor em bytes',
+      '# TYPE gog_memory_usage_bytes gauge',
+      `gog_memory_usage_bytes ${process.memoryUsage().rss}`,
+      '',
+      '# HELP gog_cpu_usage_seconds Uso de CPU do servidor em segundos',
+      '# TYPE gog_cpu_usage_seconds counter',
+      `gog_cpu_usage_seconds ${process.cpuUsage().user / 1000}`,
+    ];
+    return metrics.join('\n');
+  });
+
   // Métricas de latência em tempo real: retorna ping, FPS, packet loss do jogador
   app.get('/api/metrics', async (request, reply) => {
     const user = await requireUser(request, reply);
