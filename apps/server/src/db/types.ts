@@ -81,6 +81,9 @@ export interface Database {
   getBattlePass(userId: string): Promise<BattlePassRecord>;
   updateBattlePass(userId: string, currentLevel: number, currentXp: number, premiumUnlocked: boolean): Promise<void>;
   getActiveEvent(): Promise<SeasonalEventRecord | null>;
+  createBackup(): Promise<string>;
+  listBackups(): Promise<Array<{ id: string; createdAt: string; size: number }>>;
+  restoreBackup(backupId: string): Promise<boolean>;
   close(): Promise<void>;
 }
 

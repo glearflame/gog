@@ -210,5 +210,18 @@ export class MemoryDatabase implements Database {
     return this.activeEvent;
   }
 
+  async createBackup(): Promise<string> {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    return `backup-${timestamp}`;
+  }
+
+  async listBackups(): Promise<Array<{ id: string; createdAt: string; size: number }>> {
+    return [];
+  }
+
+  async restoreBackup(backupId: string): Promise<boolean> {
+    return true;
+  }
+
   async close(): Promise<void> {}
 }

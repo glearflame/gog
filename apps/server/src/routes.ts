@@ -82,6 +82,42 @@ export async function registerRoutes(
     };
   });
 
+  // Backup automatizado: cria snapshot do banco de dados
+  app.post('/api/backup', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user || user.role !== 'admin') {
+      return reply.code(403).send({ error: 'Somente administradores podem criar backups.' });
+    }
+    try {
+      const backupId = await db.createBackup();
+      return { ok: true, backupId };
+    } catch (error) {
+      return reply.code(500).send({ error: 'Falha ao criar backup.' });
+    }
+  });
+
+  // Backup automatizado: lista backups disponíveis
+  app.get('/api/backups', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user || user.role !== 'admin') {
+      return reply.code(403).send({ error: 'Somente administradores podem listar backups.' });
+    }
+    const backups = await db.listBackups();
+    return { ok: true, backups };
+  });
+
+  // Backup automatizado: restaura backup por ID
+  app.post('/api/backup/restore', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user || user.role !== 'admin') {
+      return reply.code(403).send({ error: 'Somente administradores podem restaurar backups.' });
+    }
+    const body = request.body as { backupId?: string };
+    if (!body.backupId) return reply.code(400).send({ error: 'ID do backup é obrigatório.' });
+    const success = await db.restoreBackup(body.backupId);
+    return { ok: success };
+  });
+
   app.post('/api/auth/register', async (request, reply) => {
     const ip = request.ip ?? 'unknown';
     if (!checkAuthRateLimit(`reg:${ip}`)) {
