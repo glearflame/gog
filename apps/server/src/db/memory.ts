@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -270,6 +270,23 @@ export class MemoryDatabase implements Database {
     };
     skins.push(newSkin);
     this.userSkins.set(userId, skins);
+  }
+
+  private tutorials = new Map<string, TutorialRecord>();
+
+  async getTutorial(userId: string): Promise<TutorialRecord | null> {
+    return this.tutorials.get(userId) ?? null;
+  }
+
+  async updateTutorial(userId: string, currentStep: number, completed: boolean): Promise<void> {
+    const tutorial: TutorialRecord = {
+      userId,
+      currentStep,
+      completed,
+      startedAt: Date.now(),
+      completedAt: completed ? Date.now() : null,
+    };
+    this.tutorials.set(userId, tutorial);
   }
 
   async close(): Promise<void> {}

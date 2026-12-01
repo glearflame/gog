@@ -313,4 +313,22 @@ export async function registerRoutes(
     await db.equipSkin(user.id, body.skinId, body.category);
     return { ok: true };
   });
+
+  // Tutorial interativo: retorna progresso do tutorial do usuário
+  app.get('/api/tutorial', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const tutorial = await db.getTutorial(user.id);
+    return { ok: true, tutorial };
+  });
+
+  // Tutorial interativo: atualiza progresso do tutorial
+  app.post('/api/tutorial/progress', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { currentStep?: number; completed?: boolean };
+    if (typeof body.currentStep !== 'number') return reply.code(400).send({ error: 'Current step é obrigatório.' });
+    await db.updateTutorial(user.id, body.currentStep, body.completed ?? false);
+    return { ok: true };
+  });
 }

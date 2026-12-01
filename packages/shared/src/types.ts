@@ -214,6 +214,41 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Tutorial interativo: passo a passo para novos jogadores
+export interface TutorialStep {
+  id: number;
+  title: string;
+  description: string;
+  action: string;
+  key?: string;
+  completed: boolean;
+}
+
+// Tutorial interativo: estado do tutorial do jogador
+export interface TutorialState {
+  currentStep: number;
+  steps: TutorialStep[];
+  completed: boolean;
+  startedAt: number;
+}
+
+// Tutorial interativo: passos do tutorial guiado
+export const TUTORIAL_STEPS: TutorialStep[] = [
+  { id: 1, title: 'Bem-vindo ao GoG Battle Royale', description: 'Aprenda os controles básicos para sobreviver na arena.', action: 'Pressione qualquer tecla para continuar', completed: false },
+  { id: 2, title: 'Movimento', description: 'Use WASD para se mover pelo mapa. A zona segura é sua amiga!', action: 'Mova-se com WASD', key: 'WASD', completed: false },
+  { id: 3, title: 'Mira', description: 'Use o mouse para mirar e atirar nos inimigos.', action: 'Mire com o mouse', key: 'Mouse', completed: false },
+  { id: 4, title: 'Atirar', description: 'Clique para atirar. Armas têm munição limitada!', action: 'Atire com clique esquerdo', key: 'Clique', completed: false },
+  { id: 5, title: 'Pular', description: 'Use espaço para pular e evitar obstáculos.', action: 'Pule com espaço', key: 'Espaço', completed: false },
+  { id: 6, title: 'Recarregar', description: 'Pressione R para recarregar sua arma.', action: 'Recarregue com R', key: 'R', completed: false },
+  { id: 7, title: 'Kit médico', description: 'Use Q para usar kit médico e recuperar HP.', action: 'Use kit com Q', key: 'Q', completed: false },
+  { id: 8, title: 'Construir', description: 'Pressione B para construir paredes e se proteger.', action: 'Construa com B', key: 'B', completed: false },
+  { id: 9, title: 'Armas', description: 'Use 1 e 2 para trocar entre armas e punhos.', action: 'Troque de arma com 1/2', key: '1/2', completed: false },
+  { id: 10, title: 'Reviver aliados', description: 'Pressione E perto de um aliado caído para reviver.', action: 'Reviva com E', key: 'E', completed: false },
+  { id: 11, title: 'Câmera', description: 'Use V para alternar entre primeira e terceira pessoa.', action: 'Mude câmera com V', key: 'V', completed: false },
+  { id: 12, title: 'Zona segura', description: 'Fique dentro da zona segura. Fora dela, você toma dano!', action: 'Fique dentro da zona', completed: false },
+  { id: 13, title: 'Sobreviver', description: 'Seja o último sobrevivente. Boa sorte!', action: 'Sobreviva e vença!', completed: false },
+];
+
 // Replay de partidas: assistir aos melhores momentos da última partida
 export interface MatchReplay {
   matchId: string;

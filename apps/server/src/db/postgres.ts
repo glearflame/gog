@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, ReplayMomentRecord, SeasonalEventRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, ReplayMomentRecord, SeasonalEventRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -417,6 +417,29 @@ export class PostgresDatabase implements Database {
        VALUES ($1,$2,$3,$4,true,$5)
        ON CONFLICT (id) DO UPDATE SET equipped=true`,
       [`${userId}-${category}-${skinId}`, userId, category, skinId, Date.now()],
+    );
+  }
+
+  async getTutorial(userId: string): Promise<TutorialRecord | null> {
+    const result = await this.pool.query(
+      'SELECT * FROM tutorials WHERE user_id=$1',
+      [userId],
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0] as Row;
+    return {
+      userId: String(row.user_id), currentStep: Number(row.current_step),
+      completed: Boolean(row.completed), startedAt: Number(row.started_at),
+      completedAt: row.completed_at ? Number(row.completed_at) : null,
+    };
+  }
+
+  async updateTutorial(userId: string, currentStep: number, completed: boolean): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO tutorials (user_id,current_step,completed,started_at,completed_at)
+       VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (user_id) DO UPDATE SET current_step=$2, completed=$3, completed_at=$5`,
+      [userId, currentStep, completed, Date.now(), completed ? Date.now() : null],
     );
   }
 

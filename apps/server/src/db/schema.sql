@@ -124,6 +124,15 @@ CREATE TABLE IF NOT EXISTS equipment_skins (
 );
 CREATE INDEX IF NOT EXISTS equipment_skins_user_idx ON equipment_skins(user_id, category);
 
+CREATE TABLE IF NOT EXISTS tutorials (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  current_step integer NOT NULL DEFAULT 1,
+  completed boolean NOT NULL DEFAULT false,
+  started_at bigint NOT NULL,
+  completed_at bigint,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -135,5 +144,6 @@ ALTER TABLE battle_pass ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seasonal_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE replay_moments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE equipment_skins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tutorials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

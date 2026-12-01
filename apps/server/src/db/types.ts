@@ -85,6 +85,15 @@ export interface EquipmentSkinRecord {
   unlockedAt: number;
 }
 
+// Tutorial interativo: progresso do tutorial do jogador
+export interface TutorialRecord {
+  userId: string;
+  currentStep: number;
+  completed: boolean;
+  startedAt: number;
+  completedAt: number | null;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -110,6 +119,8 @@ export interface Database {
   saveReplayMoment(moment: ReplayMomentRecord): Promise<void>;
   getUserSkins(userId: string): Promise<EquipmentSkinRecord[]>;
   equipSkin(userId: string, skinId: string, category: EquipmentSkinRecord['category']): Promise<void>;
+  getTutorial(userId: string): Promise<TutorialRecord | null>;
+  updateTutorial(userId: string, currentStep: number, completed: boolean): Promise<void>;
   close(): Promise<void>;
 }
 
