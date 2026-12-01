@@ -36,11 +36,13 @@ CREATE TABLE IF NOT EXISTS matches (
   room_code varchar(12) NOT NULL,
   mode varchar(10) NOT NULL,
   ranked boolean NOT NULL,
+  season varchar(10) NOT NULL DEFAULT 'S1',
   started_at timestamptz NOT NULL,
   ended_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS matches_ended_idx ON matches(ended_at DESC);
 CREATE INDEX IF NOT EXISTS matches_mode_ranked_idx ON matches(mode, ranked, ended_at DESC);
+CREATE INDEX IF NOT EXISTS matches_season_idx ON matches(season, ended_at DESC);
 
 CREATE TABLE IF NOT EXISTS match_players (
   match_id uuid NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
@@ -52,6 +54,7 @@ CREATE TABLE IF NOT EXISTS match_players (
   placement integer NOT NULL,
   won boolean NOT NULL,
   rp_delta integer NOT NULL,
+  season varchar(10) NOT NULL DEFAULT 'S1',
   PRIMARY KEY (match_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS match_players_user_idx ON match_players(user_id, match_id);

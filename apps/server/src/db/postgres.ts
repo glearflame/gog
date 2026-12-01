@@ -204,16 +204,17 @@ export class PostgresDatabase implements Database {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      const season = 'S1'; // Temporada atual (particionamento por temporada)
       const inserted = await client.query(
-        'INSERT INTO matches (id,room_code,mode,ranked,started_at,ended_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',
-        [result.matchId, result.roomCode, result.mode, result.ranked, new Date(result.startedAt), new Date(result.endedAt)],
+        'INSERT INTO matches (id,room_code,mode,ranked,season,started_at,ended_at) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
+        [result.matchId, result.roomCode, result.mode, result.ranked, season, new Date(result.startedAt), new Date(result.endedAt)],
       );
       if (inserted.rowCount) {
         for (const player of result.players) {
           await client.query(
-            `INSERT INTO match_players (match_id,user_id,name,team,kills,damage,placement,won,rp_delta)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-            [result.matchId, player.userId, player.name, player.team, player.kills, Math.round(player.damage), player.placement, player.won, player.rpDelta],
+            `INSERT INTO match_players (match_id,user_id,name,team,kills,damage,placement,won,rp_delta,season)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+            [result.matchId, player.userId, player.name, player.team, player.kills, Math.round(player.damage), player.placement, player.won, player.rpDelta, season],
           );
           // Sistema de XP: base 50 + 20 por kill + 30 por vitória + 10 a cada 100 de dano
           const xpGain = 50 + player.kills * 20 + (player.placement === 1 ? 30 : 0) + Math.floor(player.damage / 100) * 10;
