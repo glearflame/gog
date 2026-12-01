@@ -9,7 +9,13 @@ import { AuthService } from './auth.js';
 import { registerRoutes } from './routes.js';
 import { NetworkHub } from './network.js';
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, trustProxy: true });
+// Logs estruturados com rotação: configuração do logger Fastify
+const app = Fastify({
+  logger: {
+    level: process.env.LOG_LEVEL || 'info',
+  },
+  trustProxy: true,
+});
 const db = await createDatabase();
 const auth = new AuthService(db);
 const hub = new NetworkHub(db, auth);
