@@ -16,6 +16,8 @@ interface Client {
   inputWindow: number;
   inputCount: number;
   rtt: number;
+  behaviorScore: number; // 0-100: comportamento suspeito reduz limites
+  lastBehaviorUpdate: number;
 }
 
 const envelope = z.object({
@@ -141,7 +143,7 @@ export class NetworkHub implements RoomListener {
       previous.socket.close(4001, 'Sessão substituída por outra conexão.');
       this.clients.delete(previous);
     }
-    const client: Client = { socket, user, window: Date.now(), count: 0, inputWindow: Date.now(), inputCount: 0, rtt: 0 };
+    const client: Client = { socket, user, window: Date.now(), count: 0, inputWindow: Date.now(), inputCount: 0, rtt: 0, behaviorScore: 50, lastBehaviorUpdate: Date.now() };
     this.clients.add(client);
     this.byUser.set(user.id, client);
     this.send(client, { type: 'hello', user: toPublicUser(user), serverTime: Date.now() });
@@ -161,8 +163,16 @@ export class NetworkHub implements RoomListener {
 
     socket.on('message', (data) => {
       const now = Date.now();
+      // Rate limiting adaptativo: ajusta limites baseado em comportamento do jogador
+      const behaviorMultiplier = client.behaviorScore / 50; // 0.0 a 2.0
+      const baseLimit = 240;
+      const adaptiveLimit = Math.floor(baseLimit * behaviorMultiplier);
       if (now - client.window > 1000) { client.window = now; client.count = 0; }
-      if (++client.count > 240) return;
+      if (++client.count > adaptiveLimit) {
+        // Comportamento suspeito: reduz behaviorScore
+        client.behaviorScore = Math.max(0, client.behaviorScore - 1);
+        return;
+      }
       let message: unknown;
       try { message = JSON.parse(data.toString()); } catch { return; }
       const parsed = envelope.safeParse(message);
@@ -221,8 +231,15 @@ export class NetworkHub implements RoomListener {
           break;
         case 'match.input': {
           const match = this.matchByUser.get(client.user.id);
+          // Rate limiting adaptativo para inputs: ajusta limite baseado em comportamento
+          const behaviorMultiplier = client.behaviorScore / 50; // 0.0 a 2.0
+          const baseInputLimit = 45;
+          const adaptiveInputLimit = Math.floor(baseInputLimit * behaviorMultiplier);
           if (now - client.inputWindow > 1000) { client.inputWindow = now; client.inputCount = 0; }
-          if (++client.inputCount > 45) return;
+          if (++client.inputCount > adaptiveInputLimit) {
+            client.behaviorScore = Math.max(0, client.behaviorScore - 1);
+            return;
+          }
           match?.setInput(client.user.id, payload);
           break;
         }
