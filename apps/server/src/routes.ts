@@ -420,4 +420,22 @@ export async function registerRoutes(
     await db.respondInvite(body.inviteId, body.accepted);
     return { ok: true };
   });
+
+  // Notificações push: retorna notificações do usuário
+  app.get('/api/notifications', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const notifications = await db.getNotifications(user.id);
+    return { ok: true, notifications };
+  });
+
+  // Notificações push: marca notificação como lida
+  app.post('/api/notifications/read', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { notificationId?: string };
+    if (!body.notificationId) return reply.code(400).send({ error: 'Notification ID é obrigatório.' });
+    await db.markNotificationRead(body.notificationId);
+    return { ok: true };
+  });
 }

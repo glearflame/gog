@@ -172,6 +172,18 @@ CREATE TABLE IF NOT EXISTS friend_invites (
 );
 CREATE INDEX IF NOT EXISTS friend_invites_to_idx ON friend_invites(to_id, accepted);
 
+CREATE TABLE IF NOT EXISTS push_notifications (
+  id varchar(255) PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type varchar(30) NOT NULL,
+  title varchar(100) NOT NULL,
+  message text NOT NULL,
+  data jsonb,
+  read boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS push_notifications_user_idx ON push_notifications(user_id, read);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -187,5 +199,6 @@ ALTER TABLE tutorials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE trainings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE friends ENABLE ROW LEVEL SECURITY;
 ALTER TABLE friend_invites ENABLE ROW LEVEL SECURITY;
+ALTER TABLE push_notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

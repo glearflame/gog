@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, PushNotificationRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -520,6 +520,33 @@ export class PostgresDatabase implements Database {
     await this.pool.query(
       'UPDATE friend_invites SET accepted=$2 WHERE id=$1',
       [inviteId, accepted],
+    );
+  }
+
+  async getNotifications(userId: string): Promise<PushNotificationRecord[]> {
+    const result = await this.pool.query(
+      'SELECT * FROM push_notifications WHERE user_id=$1 ORDER BY created_at DESC',
+      [userId],
+    );
+    return result.rows.map((row) => ({
+      id: String(row.id), userId: String(row.user_id), type: String(row.type) as PushNotificationRecord['type'],
+      title: String(row.title), message: String(row.message), data: row.data as Record<string, unknown> | undefined,
+      read: Boolean(row.read), createdAt: Number(row.created_at),
+    }));
+  }
+
+  async markNotificationRead(notificationId: string): Promise<void> {
+    await this.pool.query(
+      'UPDATE push_notifications SET read=true WHERE id=$1',
+      [notificationId],
+    );
+  }
+
+  async createNotification(notification: Omit<PushNotificationRecord, 'id' | 'createdAt' | 'read'>): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO push_notifications (id,user_id,type,title,message,data,read,created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false)`,
+      [`notif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, notification.userId, notification.type, notification.title, notification.message, notification.data ?? null, Date.now()],
     );
   }
 

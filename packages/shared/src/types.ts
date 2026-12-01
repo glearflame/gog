@@ -214,6 +214,35 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Notificações push: notificação para eventos importantes
+export interface PushNotification {
+  id: string;
+  userId: string;
+  type: 'match_found' | 'match_start' | 'match_end' | 'challenge_complete' | 'level_up' | 'friend_online' | 'invite_received';
+  title: string;
+  message: string;
+  data?: Record<string, unknown>;
+  read: boolean;
+  createdAt: number;
+}
+
+// Notificações push: lista de notificações do usuário
+export interface NotificationList {
+  notifications: PushNotification[];
+  unreadCount: number;
+}
+
+// Notificações push: preferências de notificação do usuário
+export interface NotificationPreferences {
+  matchFound: boolean;
+  matchStart: boolean;
+  matchEnd: boolean;
+  challengeComplete: boolean;
+  levelUp: boolean;
+  friendOnline: boolean;
+  inviteReceived: boolean;
+}
+
 // Sistema de amigos e convites: amigos do usuário
 export interface Friend {
   id: string;

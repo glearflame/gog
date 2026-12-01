@@ -133,6 +133,18 @@ export interface FriendInviteRecord {
   accepted: boolean | null;
 }
 
+// Notificações push: notificação para eventos importantes
+export interface PushNotificationRecord {
+  id: string;
+  userId: string;
+  type: 'match_found' | 'match_start' | 'match_end' | 'challenge_complete' | 'level_up' | 'friend_online' | 'invite_received';
+  title: string;
+  message: string;
+  data: Record<string, unknown> | undefined;
+  read: boolean;
+  createdAt: number;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -168,6 +180,9 @@ export interface Database {
   getPendingInvites(userId: string): Promise<FriendInviteRecord[]>;
   sendInvite(invite: Omit<FriendInviteRecord, 'id' | 'createdAt' | 'accepted'>): Promise<void>;
   respondInvite(inviteId: string, accepted: boolean): Promise<void>;
+  getNotifications(userId: string): Promise<PushNotificationRecord[]>;
+  markNotificationRead(notificationId: string): Promise<void>;
+  createNotification(notification: Omit<PushNotificationRecord, 'id' | 'createdAt' | 'read'>): Promise<void>;
   close(): Promise<void>;
 }
 

@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type PushNotificationRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -359,6 +359,34 @@ export class MemoryDatabase implements Database {
         return;
       }
     }
+  }
+
+  private notifications = new Map<string, PushNotificationRecord[]>();
+
+  async getNotifications(userId: string): Promise<PushNotificationRecord[]> {
+    return this.notifications.get(userId) ?? [];
+  }
+
+  async markNotificationRead(notificationId: string): Promise<void> {
+    for (const notifications of this.notifications.values()) {
+      const notification = notifications.find((n) => n.id === notificationId);
+      if (notification) {
+        notification.read = true;
+        return;
+      }
+    }
+  }
+
+  async createNotification(notification: Omit<PushNotificationRecord, 'id' | 'createdAt' | 'read'>): Promise<void> {
+    const notifications = this.notifications.get(notification.userId) ?? [];
+    const newNotification: PushNotificationRecord = {
+      ...notification,
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      createdAt: Date.now(),
+      read: false,
+    };
+    notifications.push(newNotification);
+    this.notifications.set(notification.userId, notifications);
   }
 
   async close(): Promise<void> {}
