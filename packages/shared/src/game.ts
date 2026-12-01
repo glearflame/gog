@@ -69,6 +69,57 @@ for (const [x, z] of [[-35, -5], [36, 4], [2, -49], [-2, 43]] as const) {
 
 export const MAP_OBSTACLES = obstacles;
 
+// Editor de mapa da arena: mapas personalizados com blocos voxel
+export interface CustomMap {
+  id: string;
+  name: string;
+  author: string;
+  obstacles: MapObstacle[];
+  lootSpots: Array<{ x: number; z: number }>;
+  createdAt: number;
+  shared: boolean;
+}
+
+// Editor de mapa da arena: gera mapa personalizado a partir de obstáculos e loot spots
+export function createCustomMap(id: string, name: string, author: string, obstacles: MapObstacle[], lootSpots: Array<{ x: number; z: number }>): CustomMap {
+  return {
+    id,
+    name,
+    author,
+    obstacles,
+    lootSpots,
+    createdAt: Date.now(),
+    shared: false,
+  };
+}
+
+// Editor de mapa da arena: valida obstáculos do mapa personalizado
+export function validateCustomMap(map: CustomMap): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  if (map.obstacles.length === 0) errors.push('Mapa precisa de pelo menos 1 obstáculo');
+  if (map.lootSpots.length < 5) errors.push('Mapa precisa de pelo menos 5 pontos de loot');
+  for (const obstacle of map.obstacles) {
+    if (Math.abs(obstacle.x) > MAP_LIMIT || Math.abs(obstacle.z) > MAP_LIMIT) {
+      errors.push(`Obstáculo ${obstacle.id} fora dos limites do mapa`);
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+// Editor de mapa da arena: serializa mapa para compartilhamento
+export function serializeCustomMap(map: CustomMap): string {
+  return JSON.stringify(map);
+}
+
+// Editor de mapa da arena: deserializa mapa compartilhado
+export function deserializeCustomMap(json: string): CustomMap | null {
+  try {
+    return JSON.parse(json) as CustomMap;
+  } catch {
+    return null;
+  }
+}
+
 export const LOOT_SPOTS: Array<{ x: number; z: number }> = [
   { x: -34, z: -5 }, { x: 36, z: 4 }, { x: 2, z: -48 }, { x: -2, z: 42 },
   { x: -22, z: -20 }, { x: 9, z: -23 }, { x: 26, z: -14 }, { x: -29, z: 22 },
