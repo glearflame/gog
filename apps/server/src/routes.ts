@@ -357,4 +357,67 @@ export async function registerRoutes(
     await db.updateTraining(user.id, config);
     return { ok: true, config };
   });
+
+  // Sistema de amigos e convites: retorna amigos do usuário
+  app.get('/api/friends', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const friends = await db.getFriends(user.id);
+    return { ok: true, friends };
+  });
+
+  // Sistema de amigos e convites: adiciona amigo
+  app.post('/api/friends/add', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { friendId?: string };
+    if (!body.friendId) return reply.code(400).send({ error: 'Friend ID é obrigatório.' });
+    await db.addFriend(user.id, body.friendId);
+    return { ok: true };
+  });
+
+  // Sistema de amigos e convites: remove amigo
+  app.post('/api/friends/remove', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { friendId?: string };
+    if (!body.friendId) return reply.code(400).send({ error: 'Friend ID é obrigatório.' });
+    await db.removeFriend(user.id, body.friendId);
+    return { ok: true };
+  });
+
+  // Sistema de amigos e convites: retorna convites pendentes
+  app.get('/api/friends/invites', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const invites = await db.getPendingInvites(user.id);
+    return { ok: true, invites };
+  });
+
+  // Sistema de amigos e convites: envia convite para sala
+  app.post('/api/friends/invite', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { toId?: string; roomCode?: string; roomName?: string; mode?: string };
+    if (!body.toId || !body.roomCode) return reply.code(400).send({ error: 'To ID e Room Code são obrigatórios.' });
+    await db.sendInvite({
+      fromId: user.id,
+      fromName: user.name,
+      toId: body.toId,
+      roomCode: body.roomCode,
+      roomName: body.roomName ?? 'Sala',
+      mode: (body.mode ?? 'solo') as any,
+    });
+    return { ok: true };
+  });
+
+  // Sistema de amigos e convites: responde convite para sala
+  app.post('/api/friends/respond', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { inviteId?: string; accepted?: boolean };
+    if (!body.inviteId || typeof body.accepted !== 'boolean') return reply.code(400).send({ error: 'Invite ID e Accepted são obrigatórios.' });
+    await db.respondInvite(body.inviteId, body.accepted);
+    return { ok: true };
+  });
 }

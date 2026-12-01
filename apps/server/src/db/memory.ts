@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -302,6 +302,63 @@ export class MemoryDatabase implements Database {
       startedAt: Date.now(),
     };
     this.trainings.set(userId, training);
+  }
+
+  private friends = new Map<string, FriendRecord[]>();
+  private invites = new Map<string, FriendInviteRecord[]>();
+
+  async getFriends(userId: string): Promise<FriendRecord[]> {
+    return this.friends.get(userId) ?? [];
+  }
+
+  async addFriend(userId: string, friendId: string): Promise<void> {
+    const friends = this.friends.get(userId) ?? [];
+    const friend = this.users.get(friendId);
+    if (!friend) return;
+    const newFriend: FriendRecord = {
+      id: `${userId}-${friendId}`,
+      userId,
+      friendId,
+      friendPublicId: friend.publicId,
+      friendName: friend.name,
+      friendAvatarUrl: friend.avatarUrl,
+      status: 'offline',
+      lastSeen: Date.now(),
+      createdAt: Date.now(),
+    };
+    friends.push(newFriend);
+    this.friends.set(userId, friends);
+  }
+
+  async removeFriend(userId: string, friendId: string): Promise<void> {
+    const friends = this.friends.get(userId) ?? [];
+    this.friends.set(userId, friends.filter((f) => f.friendId !== friendId));
+  }
+
+  async getPendingInvites(userId: string): Promise<FriendInviteRecord[]> {
+    return this.invites.get(userId) ?? [];
+  }
+
+  async sendInvite(invite: Omit<FriendInviteRecord, 'id' | 'createdAt' | 'accepted'>): Promise<void> {
+    const invites = this.invites.get(invite.toId) ?? [];
+    const newInvite: FriendInviteRecord = {
+      ...invite,
+      id: `invite-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      createdAt: Date.now(),
+      accepted: null,
+    };
+    invites.push(newInvite);
+    this.invites.set(invite.toId, invites);
+  }
+
+  async respondInvite(inviteId: string, accepted: boolean): Promise<void> {
+    for (const invites of this.invites.values()) {
+      const invite = invites.find((i) => i.id === inviteId);
+      if (invite) {
+        invite.accepted = accepted;
+        return;
+      }
+    }
   }
 
   async close(): Promise<void> {}

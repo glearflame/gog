@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -463,6 +463,63 @@ export class PostgresDatabase implements Database {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        ON CONFLICT (user_id) DO UPDATE SET bot_count=$2, difficulty=$3, map_size=$4, zone_enabled=$5, loot_enabled=$6, player_kills=$7, player_deaths=$8`,
       [userId, config.botCount, config.difficulty, config.mapSize, config.zoneEnabled, config.lootEnabled, config.playerKills, config.playerDeaths, Date.now()],
+    );
+  }
+
+  async getFriends(userId: string): Promise<FriendRecord[]> {
+    const result = await this.pool.query(
+      'SELECT * FROM friends WHERE user_id=$1',
+      [userId],
+    );
+    return result.rows.map((row) => ({
+      id: String(row.id), userId: String(row.user_id), friendId: String(row.friend_id),
+      friendPublicId: String(row.friend_public_id), friendName: String(row.friend_name),
+      friendAvatarUrl: String(row.friend_avatar_url), status: String(row.status) as FriendRecord['status'],
+      lastSeen: Number(row.last_seen), createdAt: Number(row.created_at),
+    }));
+  }
+
+  async addFriend(userId: string, friendId: string): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO friends (id,user_id,friend_id,friend_public_id,friend_name,friend_avatar_url,status,last_seen,created_at)
+       SELECT $1,$2,u.id,u.public_id,u.name,u.avatar_url,'offline',$3,$4
+       FROM users u WHERE u.id=$2
+       ON CONFLICT (id) DO NOTHING`,
+      [`${userId}-${friendId}`, userId, Date.now(), Date.now()],
+    );
+  }
+
+  async removeFriend(userId: string, friendId: string): Promise<void> {
+    await this.pool.query(
+      'DELETE FROM friends WHERE user_id=$1 AND friend_id=$2',
+      [userId, friendId],
+    );
+  }
+
+  async getPendingInvites(userId: string): Promise<FriendInviteRecord[]> {
+    const result = await this.pool.query(
+      'SELECT * FROM friend_invites WHERE to_id=$1 AND accepted IS NULL',
+      [userId],
+    );
+    return result.rows.map((row) => ({
+      id: String(row.id), fromId: String(row.from_id), fromName: String(row.from_name),
+      toId: String(row.to_id), roomCode: String(row.room_code), roomName: String(row.room_name),
+      mode: String(row.mode) as FriendInviteRecord['mode'], createdAt: Number(row.created_at), accepted: row.accepted as boolean | null,
+    }));
+  }
+
+  async sendInvite(invite: Omit<FriendInviteRecord, 'id' | 'createdAt' | 'accepted'>): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO friend_invites (id,from_id,from_name,to_id,room_code,room_name,mode,created_at,accepted)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NULL)`,
+      [`invite-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, invite.fromId, invite.fromName, invite.toId, invite.roomCode, invite.roomName, invite.mode, Date.now()],
+    );
+  }
+
+  async respondInvite(inviteId: string, accepted: boolean): Promise<void> {
+    await this.pool.query(
+      'UPDATE friend_invites SET accepted=$2 WHERE id=$1',
+      [inviteId, accepted],
     );
   }
 

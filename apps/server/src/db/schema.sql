@@ -146,6 +146,32 @@ CREATE TABLE IF NOT EXISTS trainings (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS friends (
+  id varchar(255) PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  friend_id uuid NOT NULL,
+  friend_public_id varchar(16) NOT NULL,
+  friend_name varchar(24) NOT NULL,
+  friend_avatar_url text NOT NULL DEFAULT '',
+  status varchar(10) NOT NULL DEFAULT 'offline',
+  last_seen bigint NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS friends_user_idx ON friends(user_id);
+
+CREATE TABLE IF NOT EXISTS friend_invites (
+  id varchar(255) PRIMARY KEY,
+  from_id uuid NOT NULL,
+  from_name varchar(24) NOT NULL,
+  to_id uuid NOT NULL,
+  room_code varchar(12) NOT NULL,
+  room_name varchar(100) NOT NULL,
+  mode varchar(20) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  accepted boolean
+);
+CREATE INDEX IF NOT EXISTS friend_invites_to_idx ON friend_invites(to_id, accepted);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -159,5 +185,7 @@ ALTER TABLE replay_moments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE equipment_skins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tutorials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE trainings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE friends ENABLE ROW LEVEL SECURITY;
+ALTER TABLE friend_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

@@ -214,6 +214,36 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Sistema de amigos e convites: amigos do usuário
+export interface Friend {
+  id: string;
+  publicId: string;
+  name: string;
+  avatarUrl: string;
+  status: 'online' | 'offline' | 'playing' | 'lobby';
+  lastSeen: number;
+}
+
+// Sistema de amigos e convites: convite para sala
+export interface FriendInvite {
+  id: string;
+  fromId: string;
+  fromName: string;
+  toId: string;
+  roomCode: string;
+  roomName: string;
+  mode: GameMode;
+  createdAt: number;
+  accepted: boolean | null;
+}
+
+// Sistema de amigos e convites: lista de amigos do usuário
+export interface FriendList {
+  friends: Friend[];
+  pendingInvites: FriendInvite[];
+  onlineCount: number;
+}
+
 // Modo treino offline com bots: praticar contra IA sem precisar de conexão
 export interface BotConfig {
   id: string;

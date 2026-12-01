@@ -1,4 +1,4 @@
-import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId, UserStats } from '@gog/shared';
+import type { GameMode, HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId, UserStats } from '@gog/shared';
 
 export interface UserRecord extends PublicUser {
   email: string | null;
@@ -107,6 +107,32 @@ export interface TrainingRecord {
   startedAt: number;
 }
 
+// Sistema de amigos e convites: amigo do usuário
+export interface FriendRecord {
+  id: string;
+  userId: string;
+  friendId: string;
+  friendPublicId: string;
+  friendName: string;
+  friendAvatarUrl: string;
+  status: 'online' | 'offline' | 'playing' | 'lobby';
+  lastSeen: number;
+  createdAt: number;
+}
+
+// Sistema de amigos e convites: convite para sala
+export interface FriendInviteRecord {
+  id: string;
+  fromId: string;
+  fromName: string;
+  toId: string;
+  roomCode: string;
+  roomName: string;
+  mode: GameMode;
+  createdAt: number;
+  accepted: boolean | null;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -136,6 +162,12 @@ export interface Database {
   updateTutorial(userId: string, currentStep: number, completed: boolean): Promise<void>;
   getTraining(userId: string): Promise<TrainingRecord | null>;
   updateTraining(userId: string, config: Omit<TrainingRecord, 'userId' | 'startedAt'>): Promise<void>;
+  getFriends(userId: string): Promise<FriendRecord[]>;
+  addFriend(userId: string, friendId: string): Promise<void>;
+  removeFriend(userId: string, friendId: string): Promise<void>;
+  getPendingInvites(userId: string): Promise<FriendInviteRecord[]>;
+  sendInvite(invite: Omit<FriendInviteRecord, 'id' | 'createdAt' | 'accepted'>): Promise<void>;
+  respondInvite(inviteId: string, accepted: boolean): Promise<void>;
   close(): Promise<void>;
 }
 
