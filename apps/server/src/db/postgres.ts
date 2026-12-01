@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, LanguagePreferenceRecord, PushNotificationRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, LanguagePreferenceRecord, PushNotificationRecord, ReplayMomentRecord, SeasonalEventRecord, ThemePreferenceRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -569,6 +569,28 @@ export class PostgresDatabase implements Database {
        VALUES ($1,$2,$3,$4)
        ON CONFLICT (user_id) DO UPDATE SET language=$2, auto_detect=$3, updated_at=$4`,
       [userId, language, autoDetect, Date.now()],
+    );
+  }
+
+  async getThemePreference(userId: string): Promise<ThemePreferenceRecord | null> {
+    const result = await this.pool.query(
+      'SELECT * FROM theme_preferences WHERE user_id=$1',
+      [userId],
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0] as Row;
+    return {
+      userId: String(row.user_id), mode: String(row.mode) as ThemePreferenceRecord['mode'],
+      customColors: row.custom_colors as ThemePreferenceRecord['customColors'] | undefined, updatedAt: Number(row.updated_at),
+    };
+  }
+
+  async updateThemePreference(userId: string, mode: 'dark' | 'light' | 'auto', customColors?: ThemePreferenceRecord['customColors']): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO theme_preferences (user_id,mode,custom_colors,updated_at)
+       VALUES ($1,$2,$3,$4)
+       ON CONFLICT (user_id) DO UPDATE SET mode=$2, custom_colors=$3, updated_at=$4`,
+      [userId, mode, customColors ?? null, Date.now()],
     );
   }
 

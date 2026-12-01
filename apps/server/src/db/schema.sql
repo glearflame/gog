@@ -191,6 +191,13 @@ CREATE TABLE IF NOT EXISTS language_preferences (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS theme_preferences (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  mode varchar(10) NOT NULL DEFAULT 'dark',
+  custom_colors jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -208,5 +215,6 @@ ALTER TABLE friends ENABLE ROW LEVEL SECURITY;
 ALTER TABLE friend_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE push_notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE language_preferences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE theme_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

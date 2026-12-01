@@ -456,4 +456,22 @@ export async function registerRoutes(
     await db.updateLanguagePreference(user.id, body.language, body.autoDetect ?? true);
     return { ok: true };
   });
+
+  // Tema escuro/claro personalizável: retorna preferência de tema do usuário
+  app.get('/api/theme', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const preference = await db.getThemePreference(user.id);
+    return { ok: true, preference };
+  });
+
+  // Tema escuro/claro personalizável: atualiza preferência de tema
+  app.post('/api/theme/update', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { mode?: 'dark' | 'light' | 'auto'; customColors?: { primary: string; secondary: string; accent: string } };
+    if (!body.mode) return reply.code(400).send({ error: 'Mode é obrigatório.' });
+    await db.updateThemePreference(user.id, body.mode, body.customColors);
+    return { ok: true };
+  });
 }

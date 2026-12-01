@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type LanguagePreferenceRecord, type PushNotificationRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type LanguagePreferenceRecord, type PushNotificationRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type ThemePreferenceRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -403,6 +403,22 @@ export class MemoryDatabase implements Database {
       updatedAt: Date.now(),
     };
     this.languagePreferences.set(userId, preference);
+  }
+
+  private themePreferences = new Map<string, ThemePreferenceRecord>();
+
+  async getThemePreference(userId: string): Promise<ThemePreferenceRecord | null> {
+    return this.themePreferences.get(userId) ?? null;
+  }
+
+  async updateThemePreference(userId: string, mode: 'dark' | 'light' | 'auto', customColors?: ThemePreferenceRecord['customColors']): Promise<void> {
+    const preference: ThemePreferenceRecord = {
+      userId,
+      mode,
+      customColors,
+      updatedAt: Date.now(),
+    };
+    this.themePreferences.set(userId, preference);
   }
 
   async close(): Promise<void> {}

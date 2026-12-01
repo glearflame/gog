@@ -153,6 +153,18 @@ export interface LanguagePreferenceRecord {
   updatedAt: number;
 }
 
+// Tema escuro/claro personalizável: preferência de tema do usuário
+export interface ThemePreferenceRecord {
+  userId: string;
+  mode: 'dark' | 'light' | 'auto';
+  customColors: {
+    primary: string;
+    secondary: string;
+    accent: string;
+  } | undefined;
+  updatedAt: number;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -193,6 +205,8 @@ export interface Database {
   createNotification(notification: Omit<PushNotificationRecord, 'id' | 'createdAt' | 'read'>): Promise<void>;
   getLanguagePreference(userId: string): Promise<LanguagePreferenceRecord | null>;
   updateLanguagePreference(userId: string, language: 'pt-BR' | 'en' | 'es', autoDetect: boolean): Promise<void>;
+  getThemePreference(userId: string): Promise<ThemePreferenceRecord | null>;
+  updateThemePreference(userId: string, mode: 'dark' | 'light' | 'auto', customColors?: ThemePreferenceRecord['customColors']): Promise<void>;
   close(): Promise<void>;
 }
 

@@ -214,6 +214,21 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Tema escuro/claro personalizável: tema do usuário
+export type ThemeMode = 'dark' | 'light' | 'auto';
+
+// Tema escuro/claro personalizável: preferência de tema do usuário
+export interface ThemePreference {
+  userId: string;
+  mode: ThemeMode;
+  customColors?: {
+    primary: string;
+    secondary: string;
+    accent: string;
+  };
+  updatedAt: number;
+}
+
 // Suporte a múltiplos idiomas: idioma suportado pelo jogo
 export type SupportedLanguage = 'pt-BR' | 'en' | 'es';
 
