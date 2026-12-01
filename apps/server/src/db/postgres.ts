@@ -22,6 +22,7 @@ const publicUser = (row: Row): UserRecord => ({
 export class PostgresDatabase implements Database {
   readonly persistent = true;
   private pool: pg.Pool;
+  private readPool: pg.Pool | null = null;
 
   constructor(url: string) {
     this.pool = new Pool({
@@ -32,6 +33,25 @@ export class PostgresDatabase implements Database {
       idleTimeoutMillis: 30_000,
       keepAlive: true,
     });
+
+    // Read replicas: pool separado para consultas de leaderboard e histórico
+    // Em produção, configuraria REPLICA_DB_URL para apontar para réplicas de leitura
+    const replicaUrl = process.env.REPLICA_DB_URL;
+    if (replicaUrl) {
+      this.readPool = new Pool({
+        connectionString: replicaUrl,
+        ssl: { rejectUnauthorized: false },
+        max: 3,
+        connectionTimeoutMillis: 10_000,
+        idleTimeoutMillis: 30_000,
+        keepAlive: true,
+      });
+    }
+  }
+
+  // Read replicas: retorna pool de leitura (se disponível) ou pool principal
+  private getReadPool(): pg.Pool {
+    return this.readPool ?? this.pool;
   }
 
   async migrate(): Promise<void> {
@@ -215,7 +235,8 @@ export class PostgresDatabase implements Database {
   }
 
   async getHistory(userId: string, limit = 20): Promise<HistoryEntry[]> {
-    const result = await this.pool.query(
+    // Read replicas: usa pool de leitura para consultas de histórico
+    const result = await this.getReadPool().query(
       `SELECT m.id,m.mode,m.ranked,extract(epoch from m.ended_at)*1000 AS ended_at,
        p.kills,p.damage,p.placement,p.won,p.rp_delta FROM match_players p
        JOIN matches m ON m.id=p.match_id WHERE p.user_id=$1 ORDER BY m.ended_at DESC LIMIT $2`,
@@ -236,7 +257,8 @@ export class PostgresDatabase implements Database {
       return this.leaderboardCache.data.slice(0, limit);
     }
 
-    const result = await this.pool.query(
+    // Read replicas: usa pool de leitura para consultas de leaderboard
+    const result = await this.getReadPool().query(
       'SELECT public_id,name,avatar_url,rp,wins,kills,matches FROM users ORDER BY rp DESC,wins DESC,kills DESC LIMIT $1', [limit],
     );
     const data = result.rows.map((row) => ({
