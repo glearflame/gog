@@ -80,6 +80,8 @@ export class Match {
   private elapsed = 0;
   private ended = false;
   private teamPlacements = new Map<number, number>();
+  private lastPersistedState: string | null = null;
+  private persistTicker: NodeJS.Timeout | null = null;
 
   constructor(readonly room: Room, private callbacks: MatchCallbacks) {
     const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
@@ -135,7 +137,51 @@ export class Match {
     this.lastStep = Date.now();
     this.timer = setInterval(() => this.step(), 1000 / TICK_RATE);
     this.timer.unref();
+    // Persistência de partidas: salva estado a cada 5 segundos para recuperação após crash
+    this.persistTicker = setInterval(() => this.persistState(), 5000);
+    this.persistTicker.unref();
   }
+
+  // Persistência de partidas: salva estado atual para recuperação após crash/restart
+  persistState(): void {
+    if (this.ended) return;
+    const state = {
+      matchId: this.id,
+      tickCount: this.tickCount,
+      elapsed: this.elapsed,
+      players: [...this.players.values()].map((p) => ({
+        id: p.id, name: p.name, skin: p.skin, team: p.team,
+        position: p.position, yaw: p.yaw, pitch: p.pitch, hp: p.hp, alive: p.alive,
+        kills: p.kills, damage: p.damage, downed: p.downed, downedUntil: p.downedUntil,
+        gun: p.gun, activeWeapon: p.activeWeapon, ammo: p.ammo, reserve: p.reserve,
+        kits: p.kits, walls: p.walls, crouched: p.crouched, rarity: p.rarity,
+      })),
+      loot: this.loot,
+      builds: [...this.builds.values()],
+      zone: zoneAt(this.elapsed, this.room.mode),
+    };
+    this.lastPersistedState = JSON.stringify(state);
+  }
+
+  // Persistência de partidas: restaura estado após crash/restart
+  restoreState(stateJson: string): void {
+    try {
+      const state = JSON.parse(stateJson);
+      if (state.matchId !== this.id) return;
+      this.tickCount = state.tickCount;
+      this.elapsed = state.elapsed;
+      for (const saved of state.players) {
+        const player = this.players.get(saved.id);
+        if (player) {
+          Object.assign(player, saved);
+        }
+      }
+      this.loot = state.loot;
+      this.builds = new Map(state.builds.map((b: Build) => [b.id, b]));
+    } catch { /* se falhar restaurar, mantém estado atual */ }
+  }
+
+  getPersistedState(): string | null { return this.lastPersistedState; }
 
   getStart(): MatchStart {
     return {
@@ -446,6 +492,8 @@ export class Match {
   close(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (this.persistTicker) clearInterval(this.persistTicker);
+    this.persistTicker = null;
     this.ended = true;
   }
 
