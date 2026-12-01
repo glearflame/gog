@@ -18,6 +18,10 @@ interface Client {
   rtt: number;
   behaviorScore: number; // 0-100: comportamento suspeito reduz limites
   lastBehaviorUpdate: number;
+  // Métricas de latência em tempo real
+  latencyHistory: number[]; // Últimos 10 RTT para calcular média
+  fps: number; // Frames por segundo (estimado)
+  packetLoss: number; // Pacotes perdidos (estimado)
 }
 
 const envelope = z.object({
@@ -143,7 +147,7 @@ export class NetworkHub implements RoomListener {
       previous.socket.close(4001, 'Sessão substituída por outra conexão.');
       this.clients.delete(previous);
     }
-    const client: Client = { socket, user, window: Date.now(), count: 0, inputWindow: Date.now(), inputCount: 0, rtt: 0, behaviorScore: 50, lastBehaviorUpdate: Date.now() };
+    const client: Client = { socket, user, window: Date.now(), count: 0, inputWindow: Date.now(), inputCount: 0, rtt: 0, behaviorScore: 50, lastBehaviorUpdate: Date.now(), latencyHistory: [], fps: 0, packetLoss: 0 };
     this.clients.add(client);
     this.byUser.set(user.id, client);
     this.send(client, { type: 'hello', user: toPublicUser(user), serverTime: Date.now() });
@@ -191,6 +195,17 @@ export class NetworkHub implements RoomListener {
           if (Number.isFinite(at) && Math.abs(now - at) < 30_000) {
             client.rtt = Math.max(0, now - at);
             this.matchByUser.get(client.user.id)?.setLatency(client.user.id, client.rtt);
+            // Métricas de latência: rastreia histórico de RTT
+            client.latencyHistory.push(client.rtt);
+            if (client.latencyHistory.length > 10) client.latencyHistory.shift();
+            // Estima FPS baseado na latência (menor latência = mais FPS)
+            client.fps = Math.max(0, 60 - Math.floor(client.rtt / 10));
+            // Estima packet loss baseado na variação de latência
+            if (client.latencyHistory.length >= 3) {
+              const avg = client.latencyHistory.reduce((a, b) => a + b, 0) / client.latencyHistory.length;
+              const variance = client.latencyHistory.reduce((sum, r) => sum + Math.abs(r - avg), 0) / client.latencyHistory.length;
+              client.packetLoss = Math.min(100, Math.round(variance));
+            }
           }
           break;
         }
