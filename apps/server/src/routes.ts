@@ -438,4 +438,22 @@ export async function registerRoutes(
     await db.markNotificationRead(body.notificationId);
     return { ok: true };
   });
+
+  // Suporte a múltiplos idiomas: retorna preferência de idioma do usuário
+  app.get('/api/language', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const preference = await db.getLanguagePreference(user.id);
+    return { ok: true, preference };
+  });
+
+  // Suporte a múltiplos idiomas: atualiza preferência de idioma
+  app.post('/api/language/update', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { language?: 'pt-BR' | 'en' | 'es'; autoDetect?: boolean };
+    if (!body.language) return reply.code(400).send({ error: 'Language é obrigatório.' });
+    await db.updateLanguagePreference(user.id, body.language, body.autoDetect ?? true);
+    return { ok: true };
+  });
 }

@@ -214,6 +214,24 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Suporte a múltiplos idiomas: idioma suportado pelo jogo
+export type SupportedLanguage = 'pt-BR' | 'en' | 'es';
+
+// Suporte a múltiplos idiomas: traduções de strings do jogo
+export interface GameTranslations {
+  [key: string]: {
+    [K in SupportedLanguage]: string;
+  };
+}
+
+// Suporte a múltiplos idiomas: preferência de idioma do usuário
+export interface LanguagePreference {
+  userId: string;
+  language: SupportedLanguage;
+  autoDetect: boolean;
+  updatedAt: number;
+}
+
 // Notificações push: notificação para eventos importantes
 export interface PushNotification {
   id: string;

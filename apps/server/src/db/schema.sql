@@ -184,6 +184,13 @@ CREATE TABLE IF NOT EXISTS push_notifications (
 );
 CREATE INDEX IF NOT EXISTS push_notifications_user_idx ON push_notifications(user_id, read);
 
+CREATE TABLE IF NOT EXISTS language_preferences (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  language varchar(10) NOT NULL DEFAULT 'pt-BR',
+  auto_detect boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -200,5 +207,6 @@ ALTER TABLE trainings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE friends ENABLE ROW LEVEL SECURITY;
 ALTER TABLE friend_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE push_notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE language_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

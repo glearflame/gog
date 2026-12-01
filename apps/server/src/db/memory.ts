@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type PushNotificationRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type LanguagePreferenceRecord, type PushNotificationRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -387,6 +387,22 @@ export class MemoryDatabase implements Database {
     };
     notifications.push(newNotification);
     this.notifications.set(notification.userId, notifications);
+  }
+
+  private languagePreferences = new Map<string, LanguagePreferenceRecord>();
+
+  async getLanguagePreference(userId: string): Promise<LanguagePreferenceRecord | null> {
+    return this.languagePreferences.get(userId) ?? null;
+  }
+
+  async updateLanguagePreference(userId: string, language: 'pt-BR' | 'en' | 'es', autoDetect: boolean): Promise<void> {
+    const preference: LanguagePreferenceRecord = {
+      userId,
+      language,
+      autoDetect,
+      updatedAt: Date.now(),
+    };
+    this.languagePreferences.set(userId, preference);
   }
 
   async close(): Promise<void> {}

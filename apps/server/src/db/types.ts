@@ -145,6 +145,14 @@ export interface PushNotificationRecord {
   createdAt: number;
 }
 
+// Suporte a múltiplos idiomas: preferência de idioma do usuário
+export interface LanguagePreferenceRecord {
+  userId: string;
+  language: 'pt-BR' | 'en' | 'es';
+  autoDetect: boolean;
+  updatedAt: number;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -183,6 +191,8 @@ export interface Database {
   getNotifications(userId: string): Promise<PushNotificationRecord[]>;
   markNotificationRead(notificationId: string): Promise<void>;
   createNotification(notification: Omit<PushNotificationRecord, 'id' | 'createdAt' | 'read'>): Promise<void>;
+  getLanguagePreference(userId: string): Promise<LanguagePreferenceRecord | null>;
+  updateLanguagePreference(userId: string, language: 'pt-BR' | 'en' | 'es', autoDetect: boolean): Promise<void>;
   close(): Promise<void>;
 }
 

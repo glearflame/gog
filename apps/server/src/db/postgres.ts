@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, PushNotificationRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
+import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, LanguagePreferenceRecord, PushNotificationRecord, ReplayMomentRecord, SeasonalEventRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -547,6 +547,28 @@ export class PostgresDatabase implements Database {
       `INSERT INTO push_notifications (id,user_id,type,title,message,data,read,created_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false)`,
       [`notif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, notification.userId, notification.type, notification.title, notification.message, notification.data ?? null, Date.now()],
+    );
+  }
+
+  async getLanguagePreference(userId: string): Promise<LanguagePreferenceRecord | null> {
+    const result = await this.pool.query(
+      'SELECT * FROM language_preferences WHERE user_id=$1',
+      [userId],
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0] as Row;
+    return {
+      userId: String(row.user_id), language: String(row.language) as LanguagePreferenceRecord['language'],
+      autoDetect: Boolean(row.auto_detect), updatedAt: Number(row.updated_at),
+    };
+  }
+
+  async updateLanguagePreference(userId: string, language: 'pt-BR' | 'en' | 'es', autoDetect: boolean): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO language_preferences (user_id,language,auto_detect,updated_at)
+       VALUES ($1,$2,$3,$4)
+       ON CONFLICT (user_id) DO UPDATE SET language=$2, auto_detect=$3, updated_at=$4`,
+      [userId, language, autoDetect, Date.now()],
     );
   }
 
