@@ -165,6 +165,17 @@ export interface ThemePreferenceRecord {
   updatedAt: number;
 }
 
+// Acessibilidade: preferências de acessibilidade do usuário
+export interface AccessibilityPreferencesRecord {
+  userId: string;
+  screenReader: boolean;
+  highContrast: boolean;
+  largeText: boolean;
+  reducedMotion: boolean;
+  keyboardShortcuts: boolean;
+  updatedAt: number;
+}
+
 export interface Database {
   readonly persistent: boolean;
   findOrCreateUser(identity: UserIdentity, id: string, publicId: string): Promise<UserRecord>;
@@ -207,6 +218,8 @@ export interface Database {
   updateLanguagePreference(userId: string, language: 'pt-BR' | 'en' | 'es', autoDetect: boolean): Promise<void>;
   getThemePreference(userId: string): Promise<ThemePreferenceRecord | null>;
   updateThemePreference(userId: string, mode: 'dark' | 'light' | 'auto', customColors?: ThemePreferenceRecord['customColors']): Promise<void>;
+  getAccessibilityPreferences(userId: string): Promise<AccessibilityPreferencesRecord | null>;
+  updateAccessibilityPreferences(userId: string, preferences: Omit<AccessibilityPreferencesRecord, 'userId' | 'updatedAt'>): Promise<void>;
   close(): Promise<void>;
 }
 

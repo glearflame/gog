@@ -474,4 +474,28 @@ export async function registerRoutes(
     await db.updateThemePreference(user.id, body.mode, body.customColors);
     return { ok: true };
   });
+
+  // Acessibilidade: retorna preferências de acessibilidade do usuário
+  app.get('/api/accessibility', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const preferences = await db.getAccessibilityPreferences(user.id);
+    return { ok: true, preferences };
+  });
+
+  // Acessibilidade: atualiza preferências de acessibilidade
+  app.post('/api/accessibility/update', async (request, reply) => {
+    const user = await requireUser(request, reply);
+    if (!user) return;
+    const body = request.body as { screenReader?: boolean; highContrast?: boolean; largeText?: boolean; reducedMotion?: boolean; keyboardShortcuts?: boolean };
+    const preferences = {
+      screenReader: body.screenReader ?? false,
+      highContrast: body.highContrast ?? false,
+      largeText: body.largeText ?? false,
+      reducedMotion: body.reducedMotion ?? false,
+      keyboardShortcuts: body.keyboardShortcuts ?? true,
+    };
+    await db.updateAccessibilityPreferences(user.id, preferences);
+    return { ok: true };
+  });
 }

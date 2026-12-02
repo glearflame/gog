@@ -198,6 +198,16 @@ CREATE TABLE IF NOT EXISTS theme_preferences (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS accessibility_preferences (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  screen_reader boolean NOT NULL DEFAULT false,
+  high_contrast boolean NOT NULL DEFAULT false,
+  large_text boolean NOT NULL DEFAULT false,
+  reduced_motion boolean NOT NULL DEFAULT false,
+  keyboard_shortcuts boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- O servidor acessa o Postgres diretamente. As APIs anon/authenticated do
 -- Supabase não recebem políticas: os dados não ficam expostos pelo PostgREST.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -216,5 +226,6 @@ ALTER TABLE friend_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE push_notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE language_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE theme_preferences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE accessibility_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE match_players ENABLE ROW LEVEL SECURITY;

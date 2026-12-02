@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, SkinId } from '@gog/shared';
-import type { BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, LanguagePreferenceRecord, PushNotificationRecord, ReplayMomentRecord, SeasonalEventRecord, ThemePreferenceRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
+import type { AccessibilityPreferencesRecord, BattlePassRecord, ChallengeRecord, Database, EquipmentSkinRecord, FriendInviteRecord, FriendRecord, LanguagePreferenceRecord, PushNotificationRecord, ReplayMomentRecord, SeasonalEventRecord, ThemePreferenceRecord, TrainingRecord, TutorialRecord, UserIdentity, UserRecord } from './types.js';
 
 const { Pool } = pg;
 type Row = Record<string, unknown>;
@@ -591,6 +591,29 @@ export class PostgresDatabase implements Database {
        VALUES ($1,$2,$3,$4)
        ON CONFLICT (user_id) DO UPDATE SET mode=$2, custom_colors=$3, updated_at=$4`,
       [userId, mode, customColors ?? null, Date.now()],
+    );
+  }
+
+  async getAccessibilityPreferences(userId: string): Promise<AccessibilityPreferencesRecord | null> {
+    const result = await this.pool.query(
+      'SELECT * FROM accessibility_preferences WHERE user_id=$1',
+      [userId],
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0] as Row;
+    return {
+      userId: String(row.user_id), screenReader: Boolean(row.screen_reader), highContrast: Boolean(row.high_contrast),
+      largeText: Boolean(row.large_text), reducedMotion: Boolean(row.reduced_motion), keyboardShortcuts: Boolean(row.keyboard_shortcuts),
+      updatedAt: Number(row.updated_at),
+    };
+  }
+
+  async updateAccessibilityPreferences(userId: string, preferences: Omit<AccessibilityPreferencesRecord, 'userId' | 'updatedAt'>): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO accessibility_preferences (user_id,screen_reader,high_contrast,large_text,reduced_motion,keyboard_shortcuts,updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)
+       ON CONFLICT (user_id) DO UPDATE SET screen_reader=$2, high_contrast=$3, large_text=$4, reduced_motion=$5, keyboard_shortcuts=$6, updated_at=$7`,
+      [userId, preferences.screenReader, preferences.highContrast, preferences.largeText, preferences.reducedMotion, preferences.keyboardShortcuts, Date.now()],
     );
   }
 

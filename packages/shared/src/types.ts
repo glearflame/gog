@@ -214,6 +214,17 @@ export interface MatchResult {
   players: MatchResultPlayer[];
 }
 
+// Acessibilidade: preferências de acessibilidade do usuário
+export interface AccessibilityPreferences {
+  userId: string;
+  screenReader: boolean;
+  highContrast: boolean;
+  largeText: boolean;
+  reducedMotion: boolean;
+  keyboardShortcuts: boolean;
+  updatedAt: number;
+}
+
 // Tema escuro/claro personalizável: tema do usuário
 export type ThemeMode = 'dark' | 'light' | 'auto';
 

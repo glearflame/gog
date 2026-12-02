@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { HistoryEntry, LeaderboardEntry, MatchResult, PublicUser, SkinId } from '@gog/shared';
-import { emptyStats, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type LanguagePreferenceRecord, type PushNotificationRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type ThemePreferenceRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
+import { emptyStats, type AccessibilityPreferencesRecord, type BattlePassRecord, type ChallengeRecord, type Database, type EquipmentSkinRecord, type FriendInviteRecord, type FriendRecord, type LanguagePreferenceRecord, type PushNotificationRecord, type ReplayMomentRecord, type SeasonalEventRecord, type SessionRecord, type ThemePreferenceRecord, type TrainingRecord, type TutorialRecord, type UserIdentity, type UserRecord } from './types.js';
 
 const hashPassword = (password: string): string => {
   return createHash('sha256').update(password).digest('hex');
@@ -419,6 +419,21 @@ export class MemoryDatabase implements Database {
       updatedAt: Date.now(),
     };
     this.themePreferences.set(userId, preference);
+  }
+
+  private accessibilityPreferences = new Map<string, AccessibilityPreferencesRecord>();
+
+  async getAccessibilityPreferences(userId: string): Promise<AccessibilityPreferencesRecord | null> {
+    return this.accessibilityPreferences.get(userId) ?? null;
+  }
+
+  async updateAccessibilityPreferences(userId: string, preferences: Omit<AccessibilityPreferencesRecord, 'userId' | 'updatedAt'>): Promise<void> {
+    const preference: AccessibilityPreferencesRecord = {
+      userId,
+      ...preferences,
+      updatedAt: Date.now(),
+    };
+    this.accessibilityPreferences.set(userId, preference);
   }
 
   async close(): Promise<void> {}
