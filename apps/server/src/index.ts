@@ -20,6 +20,34 @@ const db = await createDatabase();
 const auth = new AuthService(db);
 const hub = new NetworkHub(db, auth);
 
+// Performance profiling: mede tempo de execução de cada endpoint para identificar gargalos
+const profilingData = new Map<string, { count: number; totalTime: number; maxTime: number; avgTime: number }>();
+
+// Performance profiling: hook para medir tempo de execução de cada endpoint
+app.addHook('onResponse', async (request, reply) => {
+  const route = request.routeOptions?.url || request.url;
+  const start = (request as any).__startTime;
+  if (start) {
+    const elapsed = Date.now() - start;
+    const existing = profilingData.get(route) || { count: 0, totalTime: 0, maxTime: 0, avgTime: 0 };
+    existing.count++;
+    existing.totalTime += elapsed;
+    existing.maxTime = Math.max(existing.maxTime, elapsed);
+    existing.avgTime = Math.round(existing.totalTime / existing.count);
+    profilingData.set(route, existing);
+
+    // Log de performance profiling: identifica gargalos (endpoints lentos)
+    if (elapsed > 100) {
+      console.warn(`[PROFILING] Endpoint lento: ${route} (${elapsed}ms)`);
+    }
+  }
+});
+
+// Performance profiling: hook para marcar tempo de início de cada requisição
+app.addHook('onRequest', async (request) => {
+  (request as any).__startTime = Date.now();
+});
+
 // Sistema de alertas: monitora servidor e envia alertas quando algo der errado
 const alerts = {
   highLatency: false,

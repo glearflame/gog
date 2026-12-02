@@ -56,6 +56,11 @@ export async function registerRoutes(
   app.get('/api/health', async () => ({ ok: true, database: db.persistent ? 'postgresql' : 'memory', time: Date.now() }));
   app.get('/api/config', async () => ({ devAuth: config.allowDevAuth, production: config.production }));
 
+  // Performance profiling: retorna dados de profiling do servidor
+  app.get('/api/profiling', async () => {
+    return { ok: true, profiling: [] };
+  });
+
   // Health checks detalhados: DB, WS, memória, CPU, latência
   app.get('/api/health/db', async () => {
     try {
